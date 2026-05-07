@@ -20,6 +20,7 @@ import {
 import { colors, radius, spacing, typography } from '../../src/theme';
 import { KEYS, loadJSON } from '../../src/storage';
 import { Routine, RoutineHistoryEntry } from '../../src/seed';
+import { useT } from '../../src/i18n';
 
 type CheckIn = {
   social: number;
@@ -29,16 +30,17 @@ type CheckIn = {
   date: string;
 } | null;
 
-const greet = () => {
+const greetKey = (t: (k: 'greet_night'|'greet_morning'|'greet_afternoon'|'greet_evening') => string) => {
   const h = new Date().getHours();
-  if (h < 6) return 'Bonne nuit';
-  if (h < 12) return 'Bonjour';
-  if (h < 18) return 'Bel après-midi';
-  return 'Bonsoir';
+  if (h < 6) return t('greet_night');
+  if (h < 12) return t('greet_morning');
+  if (h < 18) return t('greet_afternoon');
+  return t('greet_evening');
 };
 
 export default function HomeScreen() {
   const router = useRouter();
+  const t = useT();
   const [checkin, setCheckin] = useState<CheckIn>(null);
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [history, setHistory] = useState<RoutineHistoryEntry[]>([]);
@@ -63,12 +65,12 @@ export default function HomeScreen() {
   }, [load]);
 
   const stateLabel = (() => {
-    if (!checkin) return 'Comment vous sentez-vous ?';
+    if (!checkin) return t('home_state_q');
     const avg = (checkin.social + checkin.sensory + checkin.cognitive) / 3;
-    if (checkin.overload > 70) return 'En surcharge';
-    if (avg < 30) return 'Énergie basse';
-    if (avg < 60) return 'État modéré';
-    return 'État stable';
+    if (checkin.overload > 70) return t('home_state_overload');
+    if (avg < 30) return t('home_state_low');
+    if (avg < 60) return t('home_state_mid');
+    return t('home_state_stable');
   })();
 
   return (
@@ -79,9 +81,9 @@ export default function HomeScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.greeting} testID="home-greeting">{greet()}</Text>
+          <Text style={styles.greeting} testID="home-greeting">{greetKey(t)}</Text>
           <Text style={styles.subgreeting}>
-            Prenez votre temps. Tout est à votre rythme.
+            {t('home_subtitle')}
           </Text>
         </View>
 
@@ -93,26 +95,26 @@ export default function HomeScreen() {
         >
           <View style={styles.stateRow}>
             <Activity color={colors.primary} size={20} strokeWidth={1.5} />
-            <Text style={styles.stateTitle}>État actuel</Text>
+            <Text style={styles.stateTitle}>{t('home_state')}</Text>
           </View>
           <Text style={styles.stateValue} testID="home-state-label">{stateLabel}</Text>
 
           {checkin ? (
             <View style={styles.batteries}>
-              <Battery label="Sociale" value={checkin.social} color={colors.batterySocial} />
-              <Battery label="Sensorielle" value={checkin.sensory} color={colors.batterySensory} />
-              <Battery label="Cognitive" value={checkin.cognitive} color={colors.batteryCognitive} />
-              <Battery label="Surcharge" value={checkin.overload} color={colors.overload} />
+              <Battery label={t('battery_social')} value={checkin.social} color={colors.batterySocial} />
+              <Battery label={t('battery_sensory')} value={checkin.sensory} color={colors.batterySensory} />
+              <Battery label={t('battery_cognitive')} value={checkin.cognitive} color={colors.batteryCognitive} />
+              <Battery label={t('battery_overload')} value={checkin.overload} color={colors.overload} />
             </View>
           ) : (
             <Text style={styles.statePrompt}>
-              Toucher pour faire un check-in rapide
+              {t('home_checkin_prompt')}
             </Text>
           )}
 
           <View style={styles.stateLink}>
             <Text style={styles.stateLinkText}>
-              {checkin ? 'Mettre à jour' : 'Commencer'}
+              {checkin ? t('home_update') : t('home_start')}
             </Text>
             <ChevronRight color={colors.textMuted} size={16} strokeWidth={1.5} />
           </View>
@@ -122,29 +124,29 @@ export default function HomeScreen() {
         <View style={styles.quickGrid}>
           <QuickAction
             icon={<TimerIcon color={colors.primary} size={26} strokeWidth={1.5} />}
-            label="Timer"
-            sub="Visuel & doux"
+            label={t('qa_timer')}
+            sub={t('qa_timer_sub')}
             onPress={() => router.push('/timer')}
             testID="home-action-timer"
           />
           <QuickAction
             icon={<Wind color={colors.batterySensory} size={26} strokeWidth={1.5} />}
-            label="Régulation"
-            sub="Sons calmes"
+            label={t('qa_audio')}
+            sub={t('qa_audio_sub')}
             onPress={() => router.push('/audio-list')}
             testID="home-action-audio"
           />
           <QuickAction
             icon={<ShieldAlert color={colors.shutdownAccent} size={26} strokeWidth={1.5} />}
-            label="Protocole"
-            sub="Anti-surcharge"
+            label={t('qa_protocol')}
+            sub={t('qa_protocol_sub')}
             onPress={() => router.push('/protocols')}
             testID="home-action-protocol"
           />
           <QuickAction
             icon={<MessageCircleHeart color={colors.batterySocial} size={26} strokeWidth={1.5} />}
-            label="Mode silence"
-            sub="Quand parler est dur"
+            label={t('qa_silence')}
+            sub={t('qa_silence_sub')}
             onPress={() => router.push('/shutdown')}
             testID="home-action-shutdown"
           />
@@ -152,7 +154,7 @@ export default function HomeScreen() {
 
         {/* Routines du moment */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Routines</Text>
+          <Text style={styles.sectionTitle}>{t('routines_title')}</Text>
           {routines.slice(0, 3).map((r) => {
             const last = [...history].reverse().find((h) => h.routineId === r.id);
             return (
@@ -166,8 +168,8 @@ export default function HomeScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.routineName}>{r.name}</Text>
                   <Text style={styles.routineMeta}>
-                    {r.steps.length} étapes
-                    {last ? ` · dernière fois ${'★'.repeat(last.satisfaction)}` : ''}
+                    {r.steps.length} {t('n_steps')}
+                    {last ? ` · ${t('last_time')} ${'★'.repeat(last.satisfaction)}` : ''}
                   </Text>
                 </View>
                 <ChevronRight color={colors.textFaint} size={18} strokeWidth={1.5} />

@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { ensureSeeded } from '../src/seed';
 import { colors } from '../src/theme';
+import { loadLang } from '../src/i18n';
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    ensureSeeded().finally(() => setReady(true));
+    Promise.all([loadLang(), ensureSeeded()]).finally(() => setReady(true));
   }, []);
 
   if (!ready) {
@@ -39,6 +40,7 @@ export default function RootLayout() {
         <Stack.Screen name="audio-player" />
         <Stack.Screen name="experiences" />
         <Stack.Screen name="calendar" />
+        <Stack.Screen name="settings" />
       </Stack>
     </>
   );
