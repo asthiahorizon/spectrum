@@ -46,7 +46,7 @@ export default function AudioList() {
         <TouchableOpacity onPress={() => router.back()} testID="audio-close">
           <X color={colors.textMuted} size={24} strokeWidth={1.5} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Régulation audio</Text>
+        <Text style={styles.headerTitle}>Régulation</Text>
         <View style={{ width: 24 }} />
       </View>
 

@@ -12,6 +12,8 @@ export type TimerPreset = {
 export type RoutineStep = {
   id: string;
   text: string;
+  durationSec?: number; // 0 or undefined = manual next; >0 = auto countdown
+  type?: 'action' | 'transition';
 };
 
 export type Routine = {
@@ -25,14 +27,14 @@ export type RoutineHistoryEntry = {
   id: string;
   routineId: string;
   routineName: string;
-  date: string; // ISO
-  satisfaction: number; // 1-5
+  date: string;
+  satisfaction: number;
 };
 
 export type JournalEntry = {
   id: string;
   date: string;
-  emotion: string; // emoji
+  emotion: string;
   sensations: string;
   event: string;
   note: string;
@@ -48,9 +50,9 @@ export type Protocol = {
 export type AudioTrack = {
   id: string;
   name: string;
-  category: string; // régulation, orientation, respiration, sommeil, récupération
+  category: string;
   duration: string;
-  type: string; // brown noise, pluie, voix, respiration
+  type: string;
 };
 
 export type ShutdownMessage = {
@@ -59,9 +61,36 @@ export type ShutdownMessage = {
   emoji: string;
 };
 
-export type SensoryProfile = {
+export type Experience = {
+  id: string;
   date: string;
-  values: Record<string, number>;
+  type: 'regulante' | 'deregulante';
+  title: string;
+  place: string;
+  context: string;
+  feeling: string;
+  emotions: string[];
+  adaptations: string[];
+  gauges: {
+    overload: number;
+    safety: number;
+    fatigue: number;
+    energy: number;
+  };
+};
+
+export type EnergyEvent = {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  title: string;
+  kind: 'event' | 'pause' | 'recovery';
+  costs: {
+    social: number;
+    sensory: number;
+    cognitive: number;
+  };
+  note?: string;
 };
 
 export const defaultTimerPresets: TimerPreset[] = [
@@ -77,11 +106,11 @@ export const defaultRoutines: Routine[] = [
     name: 'Matin',
     icon: 'sunrise',
     steps: [
-      { id: uid(), text: 'Boire un verre d\'eau' },
-      { id: uid(), text: 'Respirer 1 minute' },
-      { id: uid(), text: 'S\'étirer doucement' },
-      { id: uid(), text: 'Petit-déjeuner calme' },
-      { id: uid(), text: 'Vérifier l\'agenda' },
+      { id: uid(), text: 'Boire un verre d\'eau', type: 'action', durationSec: 0 },
+      { id: uid(), text: 'Respirer calmement', type: 'transition', durationSec: 60 },
+      { id: uid(), text: 'S\'étirer doucement', type: 'transition', durationSec: 120 },
+      { id: uid(), text: 'Petit-déjeuner calme', type: 'action', durationSec: 0 },
+      { id: uid(), text: 'Vérifier l\'agenda', type: 'action', durationSec: 0 },
     ],
   },
   {
@@ -89,12 +118,12 @@ export const defaultRoutines: Routine[] = [
     name: 'Récupération après surcharge',
     icon: 'heart',
     steps: [
-      { id: uid(), text: 'Trouver un endroit calme' },
-      { id: uid(), text: 'Réduire les lumières' },
-      { id: uid(), text: 'Mettre le casque antibruit' },
-      { id: uid(), text: 'Boire de l\'eau lentement' },
-      { id: uid(), text: 'Respirer 5 minutes' },
-      { id: uid(), text: 'Rester immobile sans rien faire' },
+      { id: uid(), text: 'Trouver un endroit calme', type: 'action', durationSec: 0 },
+      { id: uid(), text: 'Réduire les lumières', type: 'action', durationSec: 0 },
+      { id: uid(), text: 'Mettre le casque antibruit', type: 'action', durationSec: 0 },
+      { id: uid(), text: 'Boire de l\'eau lentement', type: 'transition', durationSec: 60 },
+      { id: uid(), text: 'Respirer', type: 'transition', durationSec: 300 },
+      { id: uid(), text: 'Rester immobile sans rien faire', type: 'transition', durationSec: 600 },
     ],
   },
   {
@@ -102,11 +131,11 @@ export const defaultRoutines: Routine[] = [
     name: 'Préparation au sommeil',
     icon: 'moon',
     steps: [
-      { id: uid(), text: 'Tamiser les lumières' },
-      { id: uid(), text: 'Couper les écrans' },
-      { id: uid(), text: 'Tisane ou eau tiède' },
-      { id: uid(), text: 'Brossage des dents' },
-      { id: uid(), text: 'Lecture douce ou silence' },
+      { id: uid(), text: 'Tamiser les lumières', type: 'action', durationSec: 0 },
+      { id: uid(), text: 'Couper les écrans', type: 'action', durationSec: 0 },
+      { id: uid(), text: 'Tisane ou eau tiède', type: 'transition', durationSec: 300 },
+      { id: uid(), text: 'Brossage des dents', type: 'action', durationSec: 0 },
+      { id: uid(), text: 'Lecture douce ou silence', type: 'transition', durationSec: 600 },
     ],
   },
 ];
@@ -178,5 +207,7 @@ export async function ensureSeeded() {
   await saveJSON(KEYS.AUDIO_FAVORITES, []);
   await saveJSON(KEYS.JOURNAL, []);
   await saveJSON(KEYS.ROUTINE_HISTORY, []);
+  await saveJSON(KEYS.EXPERIENCES, []);
+  await saveJSON(KEYS.EVENTS, []);
   await saveJSON(KEYS.SEEDED, true);
 }

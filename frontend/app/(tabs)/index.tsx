@@ -102,6 +102,7 @@ export default function HomeScreen() {
               <Battery label="Sociale" value={checkin.social} color={colors.batterySocial} />
               <Battery label="Sensorielle" value={checkin.sensory} color={colors.batterySensory} />
               <Battery label="Cognitive" value={checkin.cognitive} color={colors.batteryCognitive} />
+              <Battery label="Surcharge" value={checkin.overload} color={colors.overload} />
             </View>
           ) : (
             <Text style={styles.statePrompt}>
@@ -152,37 +153,28 @@ export default function HomeScreen() {
         {/* Routines du moment */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Routines</Text>
-          {routines.slice(0, 3).map((r) => (
-            <TouchableOpacity
-              key={r.id}
-              style={styles.routineRow}
-              onPress={() => router.push({ pathname: '/routine-play', params: { id: r.id } })}
-              testID={`home-routine-${r.id}`}
-            >
-              <View style={styles.routineDot} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.routineName}>{r.name}</Text>
-                <Text style={styles.routineMeta}>{r.steps.length} étapes · à votre rythme</Text>
-              </View>
-              <ChevronRight color={colors.textFaint} size={18} strokeWidth={1.5} />
-            </TouchableOpacity>
-          ))}
+          {routines.slice(0, 3).map((r) => {
+            const last = [...history].reverse().find((h) => h.routineId === r.id);
+            return (
+              <TouchableOpacity
+                key={r.id}
+                style={styles.routineRow}
+                onPress={() => router.push({ pathname: '/routine-play', params: { id: r.id } })}
+                testID={`home-routine-${r.id}`}
+              >
+                <View style={styles.routineDot} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.routineName}>{r.name}</Text>
+                  <Text style={styles.routineMeta}>
+                    {r.steps.length} étapes
+                    {last ? ` · dernière fois ${'★'.repeat(last.satisfaction)}` : ''}
+                  </Text>
+                </View>
+                <ChevronRight color={colors.textFaint} size={18} strokeWidth={1.5} />
+              </TouchableOpacity>
+            );
+          })}
         </View>
-
-        {/* Recent history */}
-        {history.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Récemment</Text>
-            {history.slice(-3).reverse().map((h) => (
-              <View key={h.id} style={styles.historyRow}>
-                <Text style={styles.historyName}>{h.routineName}</Text>
-                <Text style={styles.historyMeta}>
-                  {new Date(h.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · {'★'.repeat(h.satisfaction)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
 
         <View style={{ height: 40 }} />
       </ScrollView>

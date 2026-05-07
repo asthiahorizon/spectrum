@@ -10,7 +10,10 @@ export const KEYS = {
   AUDIO_FAVORITES: 'audio_favorites',
   SENSORY_PROFILE: 'sensory_profile',
   SHUTDOWN_MESSAGES: 'shutdown_messages',
+  SHUTDOWN_CUSTOM: 'shutdown_custom',
   CURRENT_CHECKIN: 'current_checkin',
+  EXPERIENCES: 'experiences',
+  EVENTS: 'energy_events',
   SEEDED: 'seeded_v1',
 };
 

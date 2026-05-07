@@ -37,6 +37,8 @@ export default function RootLayout() {
         <Stack.Screen name="routine-play" />
         <Stack.Screen name="protocol-play" />
         <Stack.Screen name="audio-player" />
+        <Stack.Screen name="experiences" />
+        <Stack.Screen name="calendar" />
       </Stack>
     </>
   );

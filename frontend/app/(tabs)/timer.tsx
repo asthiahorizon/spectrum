@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Svg, { Circle, G } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 import {
   Play,
   Pause,
@@ -178,6 +178,8 @@ export default function TimerScreen() {
             text={fmt(remaining)}
           />
         </View>
+
+        <View style={{ height: 60 }} />
 
         {/* Controls */}
         <View style={styles.controls}>
@@ -350,43 +352,61 @@ export function TimerCircle({
   progress,
   color,
   text,
-  size = 260,
+  size = 280,
 }: {
   progress: number;
   color: string;
   text: string;
   size?: number;
 }) {
-  const stroke = 22;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const dash = c * progress;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = (size - 16) / 2;
+  // Quarter Timer: red sector (pie slice) that shrinks counter-clockwise as time passes
+  const safe = Math.max(0.0001, Math.min(0.9999, progress));
+  const angle = safe * 360;
+  const angleRad = (angle - 90) * (Math.PI / 180);
+  const ex = cx + r * Math.cos(angleRad);
+  const ey = cy + r * Math.sin(angleRad);
+  const largeArc = angle > 180 ? 1 : 0;
+  const path =
+    progress >= 1
+      ? `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.001} ${cy - r} Z`
+      : `M ${cx} ${cy} L ${cx} ${cy - r} A ${r} ${r} 0 ${largeArc} 1 ${ex} ${ey} Z`;
+
+  const RED = '#DC2626';
 
   return (
     <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
       <Svg width={size} height={size}>
-        <G rotation="-90" origin={`${size / 2}, ${size / 2}`}>
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            stroke={colors.surfaceElev}
-            strokeWidth={stroke}
-            fill="none"
-          />
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            stroke={color}
-            strokeWidth={stroke}
-            fill="none"
-            strokeDasharray={`${dash}, ${c}`}
-            strokeLinecap="round"
-          />
-        </G>
+        {/* Outer thin ring (clock face) */}
+        <Circle cx={cx} cy={cy} r={r} fill={colors.surface} stroke={colors.borderStrong} strokeWidth={2} />
+        {/* Tick marks every 5 minutes */}
+        {Array.from({ length: 12 }).map((_, i) => {
+          const a = (i * 30 - 90) * (Math.PI / 180);
+          const x1 = cx + (r - 8) * Math.cos(a);
+          const y1 = cy + (r - 8) * Math.sin(a);
+          const x2 = cx + r * Math.cos(a);
+          const y2 = cy + r * Math.sin(a);
+          return (
+            <G key={i}>
+              <Path
+                d={`M ${x1} ${y1} L ${x2} ${y2}`}
+                stroke={colors.textFaint}
+                strokeWidth={1.5}
+                strokeLinecap="round"
+              />
+            </G>
+          );
+        })}
+        {/* Red sector showing remaining time */}
+        {progress > 0 && (
+          <Path d={path} fill={RED} fillOpacity={0.85} />
+        )}
+        {/* Center dot */}
+        <Circle cx={cx} cy={cy} r={5} fill={colors.text} />
       </Svg>
-      <View style={{ position: 'absolute', alignItems: 'center' }}>
+      <View style={{ position: 'absolute', alignItems: 'center', bottom: -54 }}>
         <Text style={styles.timerText} testID="timer-display">{text}</Text>
       </View>
     </View>

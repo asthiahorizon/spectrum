@@ -14,6 +14,8 @@ import {
   Activity,
   ChevronRight,
   Compass,
+  Sparkles,
+  Calendar as CalendarIcon,
 } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../../src/theme';
 
@@ -40,7 +42,7 @@ export default function ToolsScreen() {
     },
     {
       icon: <Wind color={colors.batterySensory} size={24} strokeWidth={1.5} />,
-      title: 'Régulation audio',
+      title: 'Régulation',
       subtitle: 'Sons doux pour apaiser le système nerveux',
       href: '/audio-list',
       testID: 'tools-audio',
@@ -61,6 +63,22 @@ export default function ToolsScreen() {
       href: '/shutdown',
       testID: 'tools-shutdown',
       color: colors.batterySocial,
+    },
+    {
+      icon: <Sparkles color={colors.regulation} size={24} strokeWidth={1.5} />,
+      title: 'Expériences',
+      subtitle: 'Noter ce qui régule ou dérègle',
+      href: '/experiences',
+      testID: 'tools-experiences',
+      color: colors.regulation,
+    },
+    {
+      icon: <CalendarIcon color={colors.recuperation} size={24} strokeWidth={1.5} />,
+      title: 'Calendrier neurocompatible',
+      subtitle: 'Agenda basé sur l’énergie',
+      href: '/calendar',
+      testID: 'tools-calendar',
+      color: colors.recuperation,
     },
     {
       icon: <Compass color={colors.batteryCognitive} size={24} strokeWidth={1.5} />,
@@ -102,7 +120,7 @@ export default function ToolsScreen() {
 
         <View style={styles.note}>
           <Text style={styles.noteText}>
-            🤍 Toutes vos données restent sur votre appareil. Rien n&apos;est envoyé en ligne.
+            🤍 Spectrum. Toutes vos données restent sur votre appareil.
           </Text>
         </View>
 
