@@ -207,6 +207,9 @@ export default function Experiences() {
               <Text style={styles.expDate}>
                 {new Date(it.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
               </Text>
+              <TouchableOpacity onPress={() => openEdit(it)} testID={`exp-edit-${it.id}`} style={{ padding: 4 }}>
+                <Edit3 color={colors.textFaint} size={14} strokeWidth={1.5} />
+              </TouchableOpacity>
               <TouchableOpacity onPress={() => del(it.id)} testID={`exp-del-${it.id}`}>
                 <Trash2 color={colors.textFaint} size={14} strokeWidth={1.5} />
               </TouchableOpacity>
