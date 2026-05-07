@@ -1,0 +1,92 @@
+{
+  "theme": "dark",
+  "archetype": "Custom Hybrid: Archetype 5 (Calm Dark) + Archetype 1 (Organic/Sensory-Safe)",
+  "typography": {
+    "headings": {
+      "font": "Work Sans",
+      "weights": ["400", "500"],
+      "tracking": "tracking-normal",
+      "line_height": "leading-tight"
+    },
+    "body": {
+      "font": "Outfit",
+      "weights": ["300", "400"],
+      "tracking": "tracking-wide",
+      "line_height": "leading-relaxed"
+    },
+    "scale_rules": "H1 max text-4xl. Do not use extremely large or extremely contrasting font weights to avoid visual strain. Provide a calm, readable experience. Low contrast but WCAG AA compliant.",
+    "links": ["https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&family=Work+Sans:wght@400;500;600&display=swap"]
+  },
+  "colors": {
+    "background": {
+      "default": "#0F172A",
+      "surface": "#1E293B",
+      "surface_elevated": "#334155"
+    },
+    "primary": {
+      "main": "#A78BFA",
+      "muted": "#8B5CF6",
+      "foreground": "#F8FAFC"
+    },
+    "accent": {
+      "social_battery": "#FDBA74",
+      "sensory_battery": "#818CF8",
+      "cognitive_battery": "#6EE7B7"
+    },
+    "status": {
+      "shutdown_mode": "#020617",
+      "shutdown_accent": "#F472B6",
+      "calm": "#9CA3AF"
+    },
+    "text": {
+      "primary": "#F8FAFC",
+      "secondary": "#CBD5E1",
+      "muted": "#94A3B8"
+    },
+    "rules": "No pure black or pure white. All colors must be desaturated and soft. Do not use high-intensity neons. Backgrounds are deep night blue. Accents are soft lavender, peach, and sage."
+  },
+  "layout_and_spacing": {
+    "touch_targets": "Minimum 56px height/width for ALL interactive elements (min-h-14, min-w-14, p-4) to accommodate fatigue states.",
+    "spacing_scale": "Generous spacing. Use p-6, p-8, p-12. Avoid dense data packing. White space (or 'dark space') is essential for cognitive rest.",
+    "grid_system": "Single column mobile-first layouts. Use flex-col with gap-6 or gap-8.",
+    "borders": "Soft, rounded corners. rounded-2xl or rounded-3xl. 1px borders using border-slate-700/50. Zero drop shadows (shadow-none) to avoid visual noise."
+  },
+  "components": {
+    "buttons": "Large, heavily rounded (rounded-2xl or rounded-full). Flat background or subtle opacity (bg-slate-800). No hover animations that jump or flash.",
+    "cards": "Flat surfaces (bg-slate-800/40 to bg-slate-800/80). No shadows. Very subtle 1px border-slate-700/50.",
+    "navigation": "Bottom tab bar for mobile view. Max 4-5 items. Fixed position. High contrast active state, very muted inactive state. Highly predictable.",
+    "sliders": "Thick track (h-4 or h-6), extremely large thumb for easy dragging during fatigue states.",
+    "shutdown_mode": "Full screen overlay (bg-slate-950). Massive typography (text-3xl+). Minimal text. Max 2-3 massive buttons. Zero complex interactions."
+  },
+  "motion": {
+    "rule": "ZERO sensory overload.",
+    "transitions": "Only slow opacity fades (duration-300 or duration-500). No bouncing, sliding, spring animations, or fast color flashes.",
+    "hover": "Subtle background color shift only. No transforms (no scale, no translate)."
+  },
+  "icons": {
+    "library": "lucide-react",
+    "usage": "Use thick, soft icons (strokeWidth={1.5}). Avoid complex or busy icons."
+  },
+  "media": {
+    "image_urls": [
+      {
+        "url": "https://images.unsplash.com/photo-1601417924450-bbfb87f4fe70?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1NzZ8MHwxfHNlYXJjaHwyfHxjYWxtJTIwZGFyayUyMG5pZ2h0JTIwb2NlYW4lMjB3YXZlc3xlbnwwfHx8fDE3NzgxOTMwOTF8MA&ixlib=rb-4.1.0&q=85",
+        "category": "audio_background",
+        "description": "Calm dark ocean waves for audio regulation section background (with heavy opacity overlay)"
+      }
+    ],
+    "rules": "Images must be used extremely sparingly. Always apply a heavy dark overlay (bg-slate-900/80) to reduce contrast, brightness, and visual stimulation."
+  },
+  "testing": {
+    "attributes": "All interactive and key informational elements MUST include data-testid attributes."
+  },
+  "instructions_to_main_agent": [
+    "Build the UI focusing purely on a mobile viewport (max-w-md mx-auto) to simulate React Native Expo inside the web environment.",
+    "Ensure all text is in French ONLY.",
+    "Implement the 'Quarter Timer' visually as a red cache that slowly decreases over a circle or bar, very minimalist and non-anxious.",
+    "For the 'Check-in énergétique', build 3 large, smooth sliders for Social, Sensory, Cognitive batteries.",
+    "For 'Mode langage faible / shutdown', create a completely distinct, ultra-simplified full-screen overlay with giant buttons, low text, and very basic emojis.",
+    "Do NOT use generic Shadcn components out-of-the-box. Strip all shadows (shadow-none), increase padding (p-6+), and increase border radius (rounded-3xl).",
+    "Use lucide-react for all icons, except when explicit emojis are needed for the feelings journal."
+  ]
+}
