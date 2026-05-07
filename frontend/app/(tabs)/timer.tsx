@@ -146,7 +146,7 @@ export default function TimerScreen() {
       ? duration > 0
         ? remaining / duration
         : 0
-      : 1;
+      : 0;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

@@ -84,9 +84,9 @@ export type EnergyEvent = {
   date: string; // YYYY-MM-DD
   time: string; // HH:MM
   title: string;
-  kind: 'event' | 'pause' | 'recovery';
+  kind: 'event' | 'recovery';
   costs: {
-    social: number;
+    social: number;   // 0-100 % of daily capacity
     sensory: number;
     cognitive: number;
   };

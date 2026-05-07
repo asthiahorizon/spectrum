@@ -1,0 +1,38 @@
+{
+  "summary": "Frontend-only iteration 3 testing covering Timer modes, Experiences edit, and Calendar energy donuts. Out of 13 acceptance criteria, 12 PASS and 1 FAILS: the Edit button on experience cards is NOT rendered (Edit3 icon imported, openEdit function defined, but no <TouchableOpacity> wired in the expCard UI). All other features work as expected.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "experiences.tsx — expCard header (line ~197-213)",
+        "issue": "Missing edit button on experience cards. The Edit3 icon is imported (line 16) and openEdit() function is fully implemented (line 87-95), but the experience card header only renders the Trash2 (delete) TouchableOpacity. As a result, users cannot edit an experience. Modal title 'Modifier l'expérience' logic is in place but unreachable. testID 'exp-edit-{id}' is not present in DOM (count=0), only 'exp-del-{id}' exists.",
+        "testID": "exp-edit-{id} (missing, expected to exist)",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iteration_3.json"],
+  "action_items": [
+    "Add edit TouchableOpacity (Edit3 icon) in /app/frontend/app/experiences.tsx inside the expHeader View, before or alongside the Trash2 delete button. Wire it to onPress={() => openEdit(it)} and give it testID={`exp-edit-${it.id}`}. Style it like the calendar event-edit (padding 4, color colors.textFaint).",
+    "Once added, verify openEdit pre-fills title, place, context, feeling, emotions, adaptations, and gauges (function already implemented correctly), and that saving updates the existing experience without duplication."
+  ],
+  "critical_code_review_comments": [
+    "experiences.tsx: dead code — Edit3 import and openEdit function exist but are never used. Either wire them in the UI (preferred) or remove to avoid dead code.",
+    "Calendar modal title shows just 'Modifier' / 'Nouveau' (line 308) while experiences uses 'Modifier l'expérience' / 'Nouvelle expérience'. Minor inconsistency, not blocking.",
+    "calendar.tsx legacy 'pause' migration (line 92-94) uses an inline cast; safe but type assertion would be cleaner with a proper union including 'pause' before narrowing.",
+    "Console warning: 'props.pointerEvents is deprecated. Use style.pointerEvents' — not introduced by this iteration but worth tracking."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only)", "frontend": "92% (12/13 acceptance criteria)"},
+  "seed_data_creation": "Created TEST_experience1 (place TEST_lieu) on /experiences and TEST_event (default 20/20/20 costs) on today in /calendar via UI. AsyncStorage is local; data is per-browser session.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Verified results from playwright: (1) Timer stopwatch: red_paths=0 in stopwatch (idle and running) — bug fixed. (2) Timer countdown: red_paths=1 — Quarter Timer red sector still works. (3) Calendar shows 3 donuts (Social/Sensoriel/Cognitif) with center % text; default event with 20/20/20 produced 20%/20%/20% donuts as expected. (4) Calendar has NO 'Pause' text and modal has only event+recovery kinds (cal-kind-pause count=0). (5) cal-add-recovery button present. (6) Calendar event cards have BOTH cal-event-edit-{id} and cal-event-del-{id}; edit pre-fills title input correctly. (7) The ONLY failing item is the experiences edit button — UI element missing in expCard. After main agent adds the button, retest experiences edit flow only.",
+  "rca_of_issue": "Root cause: in /app/frontend/app/experiences.tsx, the expHeader View (around line 197-213) was updated to include type icon, type label, date and a delete TouchableOpacity, but the developer forgot to add a parallel TouchableOpacity wrapping the Edit3 icon that calls openEdit(it). The Edit3 import (line 16) and openEdit function (line 87-95) were prepared but not wired. Reproduction: open /experiences, create any experience, observe the card header — only Trash2 icon is rendered. Mitigation (small change in experiences.tsx): inside expHeader, add e.g. `<TouchableOpacity onPress={() => openEdit(it)} testID={`exp-edit-${it.id}`}><Edit3 color={colors.textFaint} size={14} strokeWidth={1.5} /></TouchableOpacity>` immediately before the existing delete TouchableOpacity, and wrap both in a small flex row container if needed."
+}

@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import Slider from '@react-native-community/slider';
-import { X, Plus, Trash2, Sparkles, AlertTriangle } from 'lucide-react-native';
+import { X, Plus, Trash2, Sparkles, AlertTriangle, Edit3 } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../src/theme';
 import { KEYS, loadJSON, saveJSON, uid } from '../src/storage';
 import { Experience } from '../src/seed';
@@ -25,6 +25,7 @@ export default function Experiences() {
   const router = useRouter();
   const [items, setItems] = useState<Experience[]>([]);
   const [showCreate, setShowCreate] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'regulante' | 'deregulante'>('all');
 
   // form
@@ -75,10 +76,21 @@ export default function Experiences() {
   }, [items]);
 
   const openCreate = () => {
+    setEditingId(null);
     setType('regulante');
     setTitle(''); setPlace(''); setContext(''); setFeeling('');
     setEmotions([]); setAdaptations([]);
     setOverload(50); setSafety(50); setFatigue(50); setEnergy(50);
+    setShowCreate(true);
+  };
+
+  const openEdit = (it: Experience) => {
+    setEditingId(it.id);
+    setType(it.type);
+    setTitle(it.title); setPlace(it.place); setContext(it.context); setFeeling(it.feeling);
+    setEmotions([...it.emotions]); setAdaptations([...it.adaptations]);
+    setOverload(it.gauges.overload); setSafety(it.gauges.safety);
+    setFatigue(it.gauges.fatigue); setEnergy(it.gauges.energy);
     setShowCreate(true);
   };
 
@@ -89,19 +101,30 @@ export default function Experiences() {
 
   const save = async () => {
     if (!title.trim()) return;
-    const exp: Experience = {
-      id: uid(),
-      date: new Date().toISOString(),
-      type,
-      title: title.trim(),
-      place: place.trim(),
-      context: context.trim(),
-      feeling: feeling.trim(),
-      emotions,
-      adaptations,
-      gauges: { overload, safety, fatigue, energy },
-    };
-    const updated = [exp, ...items];
+    let updated: Experience[];
+    if (editingId) {
+      updated = items.map((i) => i.id === editingId ? {
+        ...i,
+        type, title: title.trim(), place: place.trim(),
+        context: context.trim(), feeling: feeling.trim(),
+        emotions, adaptations,
+        gauges: { overload, safety, fatigue, energy },
+      } : i);
+    } else {
+      const exp: Experience = {
+        id: uid(),
+        date: new Date().toISOString(),
+        type,
+        title: title.trim(),
+        place: place.trim(),
+        context: context.trim(),
+        feeling: feeling.trim(),
+        emotions,
+        adaptations,
+        gauges: { overload, safety, fatigue, energy },
+      };
+      updated = [exp, ...items];
+    }
     setItems(updated);
     await saveJSON(KEYS.EXPERIENCES, updated);
     setShowCreate(false);
@@ -217,7 +240,7 @@ export default function Experiences() {
           <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }} keyboardShouldPersistTaps="handled">
             <View style={styles.modalCard}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Nouvelle expérience</Text>
+                <Text style={styles.modalTitle}>{editingId ? "Modifier l'expérience" : "Nouvelle expérience"}</Text>
                 <TouchableOpacity onPress={() => setShowCreate(false)}>
                   <X color={colors.textMuted} size={22} strokeWidth={1.5} />
                 </TouchableOpacity>

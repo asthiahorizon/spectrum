@@ -13,15 +13,21 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import Slider from '@react-native-community/slider';
-import { X, Plus, Trash2, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react-native';
+import Svg, { Circle, G } from 'react-native-svg';
+import { X, Plus, Trash2, ChevronLeft, ChevronRight, AlertCircle, Edit3 } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../src/theme';
 import { KEYS, loadJSON, saveJSON, uid } from '../src/storage';
 import { EnergyEvent } from '../src/seed';
 
 const KIND_META = {
   event: { label: 'Événement', color: colors.primary },
-  pause: { label: 'Pause', color: colors.batterySensory },
   recovery: { label: 'Récupération', color: colors.regulation },
+} as const;
+
+const AXIS_META = {
+  social: { label: 'Social', color: colors.batterySocial },
+  sensory: { label: 'Sensoriel', color: colors.batterySensory },
+  cognitive: { label: 'Cognitif', color: colors.batteryCognitive },
 } as const;
 
 function dateKey(d: Date) {
@@ -39,6 +45,25 @@ function addDays(d: Date, n: number) {
 
 const DAY_LABEL = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
+// Compute daily fill for each axis (0-100)
+function dayFill(events: EnergyEvent[], dKey: string) {
+  const ev = events.filter((e) => e.date === dKey);
+  const calc = (axis: 'social' | 'sensory' | 'cognitive') => {
+    const used = ev
+      .filter((e) => e.kind === 'event')
+      .reduce((s, e) => s + (e.costs[axis] || 0), 0);
+    const restored = ev
+      .filter((e) => e.kind === 'recovery')
+      .reduce((s, e) => s + (e.costs[axis] || 0), 0);
+    return Math.max(0, Math.min(100, used - restored));
+  };
+  return {
+    social: calc('social'),
+    sensory: calc('sensory'),
+    cognitive: calc('cognitive'),
+  };
+}
+
 export default function CalendarScreen() {
   const router = useRouter();
   const [events, setEvents] = useState<EnergyEvent[]>([]);
@@ -50,37 +75,31 @@ export default function CalendarScreen() {
   });
   const [selectedDay, setSelectedDay] = useState(() => dateKey(new Date()));
   const [showCreate, setShowCreate] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // form
   const [title, setTitle] = useState('');
   const [time, setTime] = useState('09:00');
-  const [kind, setKind] = useState<'event' | 'pause' | 'recovery'>('event');
-  const [social, setSocial] = useState(30);
-  const [sensory, setSensory] = useState(30);
-  const [cognitive, setCognitive] = useState(30);
+  const [kind, setKind] = useState<'event' | 'recovery'>('event');
+  const [social, setSocial] = useState(20);
+  const [sensory, setSensory] = useState(20);
+  const [cognitive, setCognitive] = useState(20);
   const [note, setNote] = useState('');
 
   const load = useCallback(async () => {
     const e = await loadJSON<EnergyEvent[]>(KEYS.EVENTS, []);
-    setEvents(e);
+    // migrate legacy 'pause' kind to 'recovery'
+    const migrated = e.map((x: EnergyEvent & { kind: string }) =>
+      x.kind === 'pause' ? { ...x, kind: 'recovery' as const } : x
+    ) as EnergyEvent[];
+    setEvents(migrated);
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const week = useMemo(() => {
-    return Array.from({ length: 7 }).map((_, i) => addDays(weekStart, i));
-  }, [weekStart]);
+  const week = useMemo(() => Array.from({ length: 7 }).map((_, i) => addDays(weekStart, i)), [weekStart]);
 
-  // Compute total cost per day for visualization
-  const dayCosts = useMemo(() => {
-    const map: Record<string, number> = {};
-    events.forEach((e) => {
-      const w = e.kind === 'event' ? 1 : -0.5; // recoveries reduce
-      const total = (e.costs.social + e.costs.sensory + e.costs.cognitive) * w;
-      map[e.date] = (map[e.date] || 0) + total;
-    });
-    return map;
-  }, [events]);
+  const fill = useMemo(() => dayFill(events, selectedDay), [events, selectedDay]);
 
   const dayEvents = useMemo(() => {
     return events
@@ -88,41 +107,55 @@ export default function CalendarScreen() {
       .sort((a, b) => a.time.localeCompare(b.time));
   }, [events, selectedDay]);
 
-  const dayTotal = useMemo(() => {
-    const evs = events.filter((e) => e.date === selectedDay && e.kind === 'event');
-    return {
-      social: evs.reduce((s, e) => s + e.costs.social, 0),
-      sensory: evs.reduce((s, e) => s + e.costs.sensory, 0),
-      cognitive: evs.reduce((s, e) => s + e.costs.cognitive, 0),
-    };
-  }, [events, selectedDay]);
+  const heaviestAxis = Math.max(fill.social, fill.sensory, fill.cognitive);
+  const isHeavyDay = heaviestAxis >= 80;
+  const hasNoRecovery = dayEvents.length > 0 && !dayEvents.some((e) => e.kind === 'recovery');
 
-  const isHeavyDay = dayTotal.social + dayTotal.sensory + dayTotal.cognitive > 180;
-  const hasNoRecovery = dayEvents.filter((e) => e.kind !== 'event').length === 0 && dayEvents.length > 0;
-
-  const openCreate = (k?: 'event' | 'pause' | 'recovery') => {
+  const openCreate = (k?: 'event' | 'recovery') => {
+    setEditingId(null);
     setTitle('');
     setTime('09:00');
     setKind(k ?? 'event');
-    setSocial(k === 'event' ? 30 : 0);
-    setSensory(k === 'event' ? 30 : 0);
-    setCognitive(k === 'event' ? 30 : 0);
+    setSocial(20); setSensory(20); setCognitive(20);
     setNote('');
+    setShowCreate(true);
+  };
+
+  const openEdit = (e: EnergyEvent) => {
+    setEditingId(e.id);
+    setTitle(e.title);
+    setTime(e.time);
+    setKind(e.kind);
+    setSocial(e.costs.social);
+    setSensory(e.costs.sensory);
+    setCognitive(e.costs.cognitive);
+    setNote(e.note || '');
     setShowCreate(true);
   };
 
   const save = async () => {
     if (!title.trim()) return;
-    const ev: EnergyEvent = {
-      id: uid(),
-      date: selectedDay,
-      time,
-      title: title.trim(),
-      kind,
-      costs: { social, sensory, cognitive },
-      note: note.trim() || undefined,
-    };
-    const updated = [...events, ev];
+    let updated: EnergyEvent[];
+    if (editingId) {
+      updated = events.map((e) => e.id === editingId ? {
+        ...e,
+        date: selectedDay,
+        time, title: title.trim(), kind,
+        costs: { social, sensory, cognitive },
+        note: note.trim() || undefined,
+      } : e);
+    } else {
+      const ev: EnergyEvent = {
+        id: uid(),
+        date: selectedDay,
+        time,
+        title: title.trim(),
+        kind,
+        costs: { social, sensory, cognitive },
+        note: note.trim() || undefined,
+      };
+      updated = [...events, ev];
+    }
     setEvents(updated);
     await saveJSON(KEYS.EVENTS, updated);
     setShowCreate(false);
@@ -155,7 +188,7 @@ export default function CalendarScreen() {
 
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <Text style={styles.intro}>
-          Un agenda basé sur l&apos;énergie. Anticipez et planifiez du repos.
+          Chaque axe = 100% d&apos;énergie disponible. Les événements consomment, les récupérations restituent.
         </Text>
 
         <View style={styles.weekHeader}>
@@ -174,10 +207,11 @@ export default function CalendarScreen() {
         <View style={styles.weekRow}>
           {week.map((d) => {
             const k = dateKey(d);
-            const cost = dayCosts[k] || 0;
-            const heavy = cost > 180;
-            const moderate = cost > 90;
+            const f = dayFill(events, k);
+            const max = Math.max(f.social, f.sensory, f.cognitive);
             const sel = k === selectedDay;
+            const heavy = max >= 80;
+            const moderate = max >= 50;
             return (
               <Pressable
                 key={k}
@@ -191,43 +225,37 @@ export default function CalendarScreen() {
                   styles.dayDot,
                   heavy && { backgroundColor: colors.meltdown },
                   moderate && !heavy && { backgroundColor: colors.surcharge },
-                  !moderate && cost > 0 && { backgroundColor: colors.regulation },
+                  !moderate && max > 0 && { backgroundColor: colors.regulation },
                 ]} />
               </Pressable>
             );
           })}
         </View>
 
-        {/* Day summary */}
+        {/* Day summary - 3 donuts */}
         <View style={styles.summaryCard}>
           <Text style={styles.summaryLabel}>
             {new Date(selectedDay + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
           </Text>
-          {(dayTotal.social + dayTotal.sensory + dayTotal.cognitive) > 0 ? (
-            <View style={styles.costsRow}>
-              <CostBar label="Social" v={dayTotal.social} color={colors.batterySocial} />
-              <CostBar label="Sensoriel" v={dayTotal.sensory} color={colors.batterySensory} />
-              <CostBar label="Cognitif" v={dayTotal.cognitive} color={colors.batteryCognitive} />
-            </View>
-          ) : (
-            <Text style={styles.summaryEmpty}>Aucun coût prévu — journée légère.</Text>
-          )}
+          <View style={styles.donutRow}>
+            <Donut value={fill.social} color={AXIS_META.social.color} label={AXIS_META.social.label} />
+            <Donut value={fill.sensory} color={AXIS_META.sensory.color} label={AXIS_META.sensory.label} />
+            <Donut value={fill.cognitive} color={AXIS_META.cognitive.color} label={AXIS_META.cognitive.label} />
+          </View>
+
           {(isHeavyDay || hasNoRecovery) && (
             <View style={styles.warn}>
               <AlertCircle color={colors.surcharge} size={14} strokeWidth={1.5} />
               <Text style={styles.warnText}>
-                {isHeavyDay ? 'Journée chargée — pensez à du repos.' : 'Pas de pause prévue.'}
+                {isHeavyDay ? 'Journée chargée — pensez à de la récupération.' : 'Pas de récupération prévue.'}
               </Text>
             </View>
           )}
-          <View style={styles.quickAdd}>
-            <Pressable style={styles.quickPause} onPress={() => openCreate('pause')} testID="cal-add-pause">
-              <Text style={styles.quickPauseText}>+ Pause</Text>
-            </Pressable>
-            <Pressable style={styles.quickRecovery} onPress={() => openCreate('recovery')} testID="cal-add-recovery">
-              <Text style={styles.quickRecoveryText}>+ Récupération</Text>
-            </Pressable>
-          </View>
+
+          <Pressable style={styles.quickRecovery} onPress={() => openCreate('recovery')} testID="cal-add-recovery">
+            <Plus color={colors.regulation} size={16} strokeWidth={1.5} />
+            <Text style={styles.quickRecoveryText}>Ajouter une récupération</Text>
+          </Pressable>
         </View>
 
         {/* Day events */}
@@ -247,18 +275,21 @@ export default function CalendarScreen() {
                 <View style={{ flex: 1 }}>
                   <View style={styles.eventHead}>
                     <Text style={[styles.eventKind, { color: meta.color }]}>{meta.label}</Text>
-                    <TouchableOpacity onPress={() => del(e.id)} testID={`cal-event-del-${e.id}`}>
-                      <Trash2 color={colors.textFaint} size={14} strokeWidth={1.5} />
-                    </TouchableOpacity>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <TouchableOpacity onPress={() => openEdit(e)} testID={`cal-event-edit-${e.id}`} style={{ padding: 4 }}>
+                        <Edit3 color={colors.textFaint} size={14} strokeWidth={1.5} />
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => del(e.id)} testID={`cal-event-del-${e.id}`} style={{ padding: 4 }}>
+                        <Trash2 color={colors.textFaint} size={14} strokeWidth={1.5} />
+                      </TouchableOpacity>
+                    </View>
                   </View>
                   <Text style={styles.eventTitle}>{e.title}</Text>
-                  {e.kind === 'event' && (
-                    <View style={styles.eventCosts}>
-                      <Tag c={colors.batterySocial} v={e.costs.social} l="S" />
-                      <Tag c={colors.batterySensory} v={e.costs.sensory} l="Sn" />
-                      <Tag c={colors.batteryCognitive} v={e.costs.cognitive} l="C" />
-                    </View>
-                  )}
+                  <View style={styles.eventCosts}>
+                    <Tag c={AXIS_META.social.color} v={e.costs.social} l="S" sign={e.kind === 'recovery' ? '−' : ''} />
+                    <Tag c={AXIS_META.sensory.color} v={e.costs.sensory} l="Sn" sign={e.kind === 'recovery' ? '−' : ''} />
+                    <Tag c={AXIS_META.cognitive.color} v={e.costs.cognitive} l="C" sign={e.kind === 'recovery' ? '−' : ''} />
+                  </View>
                   {e.note && <Text style={styles.eventNote}>{e.note}</Text>}
                 </View>
               </View>
@@ -274,18 +305,23 @@ export default function CalendarScreen() {
           <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }} keyboardShouldPersistTaps="handled">
             <View style={styles.modalCard}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Nouveau</Text>
+                <Text style={styles.modalTitle}>{editingId ? 'Modifier' : 'Nouveau'}</Text>
                 <TouchableOpacity onPress={() => setShowCreate(false)}>
                   <X color={colors.textMuted} size={22} strokeWidth={1.5} />
                 </TouchableOpacity>
               </View>
 
               <View style={styles.kindRow}>
-                {(['event', 'pause', 'recovery'] as const).map((k) => {
+                {(['event', 'recovery'] as const).map((k) => {
                   const m = KIND_META[k];
                   const active = kind === k;
                   return (
-                    <Pressable key={k} onPress={() => setKind(k)} style={[styles.kindBtn, active && { borderColor: m.color, backgroundColor: m.color + '15' }]} testID={`cal-kind-${k}`}>
+                    <Pressable
+                      key={k}
+                      onPress={() => setKind(k)}
+                      style={[styles.kindBtn, active && { borderColor: m.color, backgroundColor: m.color + '15' }]}
+                      testID={`cal-kind-${k}`}
+                    >
                       <Text style={[styles.kindBtnText, active && { color: m.color }]}>{m.label}</Text>
                     </Pressable>
                   );
@@ -293,19 +329,17 @@ export default function CalendarScreen() {
               </View>
 
               <Text style={styles.label}>Titre</Text>
-              <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="ex : rendez-vous médecin" placeholderTextColor={colors.textFaint} testID="cal-title" />
+              <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder={kind === 'event' ? 'ex : rendez-vous médecin' : 'ex : sieste'} placeholderTextColor={colors.textFaint} testID="cal-title" />
 
               <Text style={styles.label}>Heure</Text>
               <TextInput style={styles.input} value={time} onChangeText={setTime} placeholder="HH:MM" placeholderTextColor={colors.textFaint} testID="cal-time" />
 
-              {kind === 'event' && (
-                <>
-                  <Text style={styles.label}>Coût énergétique</Text>
-                  <CostSlider label="Social" v={social} setV={setSocial} color={colors.batterySocial} testID="cal-cost-social" />
-                  <CostSlider label="Sensoriel" v={sensory} setV={setSensory} color={colors.batterySensory} testID="cal-cost-sensory" />
-                  <CostSlider label="Cognitif" v={cognitive} setV={setCognitive} color={colors.batteryCognitive} testID="cal-cost-cognitive" />
-                </>
-              )}
+              <Text style={styles.label}>
+                {kind === 'event' ? 'Coût (% par axe)' : 'Restitution (% par axe)'}
+              </Text>
+              <CostSlider label={AXIS_META.social.label} v={social} setV={setSocial} color={AXIS_META.social.color} testID="cal-cost-social" />
+              <CostSlider label={AXIS_META.sensory.label} v={sensory} setV={setSensory} color={AXIS_META.sensory.color} testID="cal-cost-sensory" />
+              <CostSlider label={AXIS_META.cognitive.label} v={cognitive} setV={setCognitive} color={AXIS_META.cognitive.color} testID="cal-cost-cognitive" />
 
               <Text style={styles.label}>Note (optionnel)</Text>
               <TextInput style={[styles.input, { minHeight: 60, textAlignVertical: 'top' }]} value={note} onChangeText={setNote} multiline placeholder="ex : prévoir casque" placeholderTextColor={colors.textFaint} testID="cal-note" />
@@ -321,13 +355,34 @@ export default function CalendarScreen() {
   );
 }
 
-function CostBar({ label, v, color }: { label: string; v: number; color: string }) {
+function Donut({ value, color, label }: { value: number; color: string; label: string }) {
+  const size = 86;
+  const stroke = 9;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(100, value));
+  const dash = (c * v) / 100;
   return (
-    <View style={styles.cost}>
-      <View style={styles.costTrack}>
-        <View style={[styles.costFill, { width: `${Math.min(100, v / 2)}%`, backgroundColor: color }]} />
+    <View style={{ flex: 1, alignItems: 'center' }}>
+      <Svg width={size} height={size}>
+        <G rotation="-90" origin={`${size / 2}, ${size / 2}`}>
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.surfaceElev} strokeWidth={stroke} fill="none" />
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={color}
+            strokeWidth={stroke}
+            fill="none"
+            strokeDasharray={`${dash}, ${c}`}
+            strokeLinecap="round"
+          />
+        </G>
+      </Svg>
+      <View style={styles.donutCenter}>
+        <Text style={[styles.donutVal, { color }]}>{Math.round(v)}%</Text>
       </View>
-      <Text style={styles.costLabel}>{label} · {v}</Text>
+      <Text style={styles.donutLabel}>{label}</Text>
     </View>
   );
 }
@@ -337,7 +392,7 @@ function CostSlider({ label, v, setV, color, testID }: { label: string; v: numbe
     <View style={{ marginVertical: 4 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text style={styles.sliderLabel}>{label}</Text>
-        <Text style={[styles.sliderVal, { color }]}>{Math.round(v)}</Text>
+        <Text style={[styles.sliderVal, { color }]}>{Math.round(v)}%</Text>
       </View>
       <Slider
         minimumValue={0}
@@ -353,11 +408,11 @@ function CostSlider({ label, v, setV, color, testID }: { label: string; v: numbe
   );
 }
 
-function Tag({ c, v, l }: { c: string; v: number; l: string }) {
+function Tag({ c, v, l, sign }: { c: string; v: number; l: string; sign: string }) {
   if (v === 0) return null;
   return (
     <View style={[styles.miniTag, { borderColor: c + '60' }]}>
-      <Text style={[styles.miniTagText, { color: c }]}>{l} {v}</Text>
+      <Text style={[styles.miniTagText, { color: c }]}>{l} {sign}{v}%</Text>
     </View>
   );
 }
@@ -388,12 +443,11 @@ const styles = StyleSheet.create({
     padding: spacing.lg, gap: spacing.md,
   },
   summaryLabel: { ...typography.bodySmall, color: colors.textMuted, textTransform: 'capitalize' },
-  summaryEmpty: { ...typography.body, color: colors.textMuted, textAlign: 'center', paddingVertical: spacing.md },
-  costsRow: { gap: 8 },
-  cost: { gap: 4 },
-  costTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceElev, overflow: 'hidden' },
-  costFill: { height: '100%', borderRadius: 3 },
-  costLabel: { ...typography.caption, color: colors.textMuted },
+  donutRow: { flexDirection: 'row', justifyContent: 'space-around', marginVertical: spacing.sm },
+  donutCenter: { position: 'absolute', top: 28 },
+  donutVal: { fontSize: 18, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  donutLabel: { ...typography.caption, color: colors.textMuted, marginTop: 6 },
+
   warn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: colors.surcharge + '15',
@@ -401,11 +455,12 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.surcharge + '40',
   },
   warnText: { ...typography.caption, color: colors.surcharge },
-  quickAdd: { flexDirection: 'row', gap: spacing.sm },
-  quickPause: { flex: 1, paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.batterySensory + '20', alignItems: 'center' },
-  quickPauseText: { color: colors.batterySensory, fontSize: 13, fontWeight: '500' },
-  quickRecovery: { flex: 1, paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.regulation + '20', alignItems: 'center' },
-  quickRecoveryText: { color: colors.regulation, fontSize: 13, fontWeight: '500' },
+  quickRecovery: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    paddingVertical: 12, borderRadius: radius.md,
+    backgroundColor: colors.regulation + '20',
+  },
+  quickRecoveryText: { color: colors.regulation, fontSize: 14, fontWeight: '500' },
 
   empty: { paddingVertical: spacing.xl, alignItems: 'center' },
   emptyText: { ...typography.body, color: colors.textMuted },
@@ -422,7 +477,7 @@ const styles = StyleSheet.create({
   eventHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   eventKind: { ...typography.caption, fontWeight: '500', textTransform: 'uppercase', letterSpacing: 1 },
   eventTitle: { ...typography.body, color: colors.text, marginTop: 2 },
-  eventCosts: { flexDirection: 'row', gap: 4, marginTop: 6 },
+  eventCosts: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 6 },
   miniTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.sm, borderWidth: 1 },
   miniTagText: { fontSize: 11, fontWeight: '500' },
   eventNote: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
@@ -433,7 +488,7 @@ const styles = StyleSheet.create({
   modalTitle: { ...typography.h2, color: colors.text },
   kindRow: { flexDirection: 'row', gap: 8 },
   kindBtn: {
-    flex: 1, paddingVertical: 10, alignItems: 'center',
+    flex: 1, paddingVertical: 12, alignItems: 'center',
     borderRadius: radius.md, backgroundColor: colors.surface,
     borderWidth: 1, borderColor: colors.border,
   },
