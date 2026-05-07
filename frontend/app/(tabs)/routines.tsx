@@ -19,7 +19,6 @@ import {
   X,
   Edit3,
   Clock,
-  Footprints,
   Hand,
 } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../../src/theme';
@@ -44,10 +43,10 @@ export default function RoutinesScreen() {
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
+  const [routineType, setRoutineType] = useState<'action' | 'transition'>('action');
   const [steps, setSteps] = useState<RoutineStep[]>([]);
   const [stepText, setStepText] = useState('');
   const [stepDur, setStepDur] = useState('0');
-  const [stepType, setStepType] = useState<'action' | 'transition'>('action');
 
   const load = useCallback(async () => {
     const r = await loadJSON<Routine[]>(KEYS.ROUTINES, defaultRoutines);
@@ -60,33 +59,33 @@ export default function RoutinesScreen() {
 
   const filtered = useMemo(() => {
     if (filter === 'all') return routines;
-    return routines.filter((r) => r.steps.some((s) => (s.type ?? 'action') === filter));
+    return routines.filter((r) => (r.type ?? 'action') === filter);
   }, [routines, filter]);
 
   const openCreate = () => {
     setEditingId(null);
     setName('');
+    setRoutineType('action');
     setSteps([]);
     setStepText('');
     setStepDur('0');
-    setStepType('action');
     setShowCreate(true);
   };
 
   const openEdit = (r: Routine) => {
     setEditingId(r.id);
     setName(r.name);
-    setSteps(r.steps.map((s) => ({ ...s, type: s.type ?? 'action', durationSec: s.durationSec ?? 0 })));
+    setRoutineType(r.type ?? 'action');
+    setSteps(r.steps.map((s) => ({ id: s.id, text: s.text, durationSec: s.durationSec ?? 0 })));
     setStepText('');
     setStepDur('0');
-    setStepType('action');
     setShowCreate(true);
   };
 
   const addStep = () => {
     if (!stepText.trim()) return;
     const n = parseInt(stepDur, 10);
-    setSteps((prev) => [...prev, { id: uid(), text: stepText.trim(), durationSec: isNaN(n) ? 0 : n, type: stepType }]);
+    setSteps((prev) => [...prev, { id: uid(), text: stepText.trim(), durationSec: isNaN(n) ? 0 : n }]);
     setStepText('');
     setStepDur('0');
   };
@@ -99,9 +98,9 @@ export default function RoutinesScreen() {
     if (!name.trim() || steps.length === 0) return;
     let updated: Routine[];
     if (editingId) {
-      updated = routines.map((r) => r.id === editingId ? { ...r, name: name.trim(), steps } : r);
+      updated = routines.map((r) => r.id === editingId ? { ...r, name: name.trim(), type: routineType, steps } : r);
     } else {
-      updated = [{ id: uid(), name: name.trim(), icon: 'star', steps }, ...routines];
+      updated = [{ id: uid(), name: name.trim(), type: routineType, icon: 'star', steps }, ...routines];
     }
     setRoutines(updated);
     await saveJSON(KEYS.ROUTINES, updated);
@@ -134,26 +133,35 @@ export default function RoutinesScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Filter chips */}
         <View style={styles.filterRow}>
           <FilterChip label="Toutes" active={filter === 'all'} onPress={() => setFilter('all')} testID="routines-filter-all" />
-          <FilterChip label="Actions" active={filter === 'action'} onPress={() => setFilter('action')} testID="routines-filter-action" />
-          <FilterChip label="Transitions" active={filter === 'transition'} onPress={() => setFilter('transition')} testID="routines-filter-transition" />
+          <FilterChip label="Actions" active={filter === 'action'} onPress={() => setFilter('action')} testID="routines-filter-action" color={colors.batterySocial} />
+          <FilterChip label="Transitions" active={filter === 'transition'} onPress={() => setFilter('transition')} testID="routines-filter-transition" color={colors.batterySensory} />
         </View>
 
         {filtered.map((r) => {
           const last = [...history].reverse().find((h) => h.routineId === r.id);
           const totalDur = r.steps.reduce((acc, s) => acc + (s.durationSec ?? 0), 0);
+          const t = r.type ?? 'action';
+          const tColor = t === 'transition' ? colors.batterySensory : colors.batterySocial;
           return (
             <View key={r.id} style={styles.card} testID={`routine-card-${r.id}`}>
               <Pressable
                 style={styles.cardMain}
                 onPress={() => router.push({ pathname: '/routine-play', params: { id: r.id } })}
               >
+                <View style={[styles.cardBadge, { backgroundColor: tColor + '15' }]}>
+                  {t === 'transition' ? (
+                    <Clock color={tColor} size={16} strokeWidth={1.5} />
+                  ) : (
+                    <Hand color={tColor} size={16} strokeWidth={1.5} />
+                  )}
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle}>{r.name}</Text>
                   <Text style={styles.cardMeta}>
-                    {r.steps.length} étapes
+                    <Text style={{ color: tColor }}>{t === 'transition' ? 'transition' : 'action'}</Text>
+                    {' · '}{r.steps.length} étapes
                     {totalDur > 0 ? ` · ~${Math.round(totalDur / 60)} min` : ''}
                     {last ? ` · dernière fois ${'★'.repeat(last.satisfaction)}` : ''}
                   </Text>
@@ -187,6 +195,33 @@ export default function RoutinesScreen() {
                   <X color={colors.textMuted} size={22} strokeWidth={1.5} />
                 </TouchableOpacity>
               </View>
+
+              <Text style={styles.label}>Type de routine</Text>
+              <View style={styles.typeRow}>
+                <Pressable
+                  onPress={() => setRoutineType('action')}
+                  style={[styles.typeBig, routineType === 'action' && { borderColor: colors.batterySocial, backgroundColor: colors.batterySocial + '15' }]}
+                  testID="routine-type-action"
+                >
+                  <Hand color={routineType === 'action' ? colors.batterySocial : colors.textMuted} size={18} strokeWidth={1.5} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.typeBigText, routineType === 'action' && { color: colors.batterySocial }]}>Action</Text>
+                    <Text style={styles.typeBigSub}>ex : aller à la piscine</Text>
+                  </View>
+                </Pressable>
+                <Pressable
+                  onPress={() => setRoutineType('transition')}
+                  style={[styles.typeBig, routineType === 'transition' && { borderColor: colors.batterySensory, backgroundColor: colors.batterySensory + '15' }]}
+                  testID="routine-type-transition"
+                >
+                  <Clock color={routineType === 'transition' ? colors.batterySensory : colors.textMuted} size={18} strokeWidth={1.5} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.typeBigText, routineType === 'transition' && { color: colors.batterySensory }]}>Transition</Text>
+                    <Text style={styles.typeBigSub}>ex : terminer un dîner</Text>
+                  </View>
+                </Pressable>
+              </View>
+
               <Text style={styles.label}>Nom</Text>
               <TextInput
                 style={styles.input}
@@ -200,19 +235,11 @@ export default function RoutinesScreen() {
               <Text style={styles.label}>Étapes</Text>
               {steps.map((s, i) => (
                 <View key={s.id} style={styles.stepItem}>
-                  <View style={styles.stepBadge}>
-                    {s.type === 'transition' ? (
-                      <Clock color={colors.batterySensory} size={14} strokeWidth={1.5} />
-                    ) : (
-                      <Hand color={colors.batterySocial} size={14} strokeWidth={1.5} />
-                    )}
-                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.stepItemText}>{i + 1}. {s.text}</Text>
-                    <Text style={styles.stepItemMeta}>
-                      {s.type === 'transition' ? 'transition' : 'action'}
-                      {fmtDur(s.durationSec) ? ` · ${fmtDur(s.durationSec)}` : ''}
-                    </Text>
+                    {fmtDur(s.durationSec) && (
+                      <Text style={styles.stepItemMeta}>⏱ {fmtDur(s.durationSec)}</Text>
+                    )}
                   </View>
                   <TouchableOpacity onPress={() => removeStep(s.id)} testID={`routine-step-remove-${s.id}`}>
                     <Trash2 color={colors.textFaint} size={14} strokeWidth={1.5} />
@@ -230,26 +257,8 @@ export default function RoutinesScreen() {
                   testID="routine-step-text"
                 />
                 <View style={styles.stepRow}>
-                  <View style={styles.typeToggle}>
-                    <Pressable
-                      onPress={() => setStepType('action')}
-                      style={[styles.typeBtn, stepType === 'action' && styles.typeBtnActive]}
-                      testID="routine-step-type-action"
-                    >
-                      <Hand color={stepType === 'action' ? colors.batterySocial : colors.textMuted} size={14} strokeWidth={1.5} />
-                      <Text style={[styles.typeBtnText, stepType === 'action' && { color: colors.batterySocial }]}>Action</Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => setStepType('transition')}
-                      style={[styles.typeBtn, stepType === 'transition' && styles.typeBtnActive]}
-                      testID="routine-step-type-transition"
-                    >
-                      <Clock color={stepType === 'transition' ? colors.batterySensory : colors.textMuted} size={14} strokeWidth={1.5} />
-                      <Text style={[styles.typeBtnText, stepType === 'transition' && { color: colors.batterySensory }]}>Transition</Text>
-                    </Pressable>
-                  </View>
-                  <View style={styles.durBox}>
-                    <Text style={styles.durLabel}>Durée (s)</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.durLabel}>Durée optionnelle (secondes)</Text>
                     <TextInput
                       style={styles.durInput}
                       value={stepDur}
@@ -276,14 +285,15 @@ export default function RoutinesScreen() {
   );
 }
 
-function FilterChip({ label, active, onPress, testID }: { label: string; active: boolean; onPress: () => void; testID: string }) {
+function FilterChip({ label, active, onPress, testID, color }: { label: string; active: boolean; onPress: () => void; testID: string; color?: string }) {
+  const c = color || colors.primary;
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.chip, active && styles.chipActive]}
+      style={[styles.chip, active && { borderColor: c, backgroundColor: c + '15' }]}
       testID={testID}
     >
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+      <Text style={[styles.chipText, active && { color: c }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -306,16 +316,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1, borderColor: colors.border,
   },
-  chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   chipText: { ...typography.bodySmall, color: colors.textMuted },
-  chipTextActive: { color: colors.primary },
 
   card: {
     backgroundColor: colors.surface, borderRadius: radius.lg,
     borderWidth: 1, borderColor: colors.border,
     marginBottom: spacing.md, overflow: 'hidden',
   },
-  cardMain: { flexDirection: 'row', alignItems: 'center', padding: spacing.lg },
+  cardMain: { flexDirection: 'row', alignItems: 'center', padding: spacing.lg, gap: spacing.md },
+  cardBadge: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
   cardTitle: { ...typography.h3, color: colors.text },
   cardMeta: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
   cardActions: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border },
@@ -330,11 +339,17 @@ const styles = StyleSheet.create({
   },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
   modalTitle: { ...typography.h2, color: colors.text },
-  label: {
-    ...typography.caption, color: colors.textMuted,
-    textTransform: 'uppercase', letterSpacing: 1,
-    marginTop: spacing.md, marginBottom: spacing.xs,
+  label: { ...typography.caption, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 1, marginTop: spacing.md, marginBottom: spacing.xs },
+
+  typeRow: { gap: spacing.sm },
+  typeBig: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+    paddingVertical: 14, paddingHorizontal: spacing.md, borderRadius: radius.md,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
   },
+  typeBigText: { ...typography.body, color: colors.textSecondary, fontWeight: '500' },
+  typeBigSub: { ...typography.caption, color: colors.textFaint, marginTop: 2 },
+
   input: {
     backgroundColor: colors.surface, borderRadius: radius.md,
     paddingHorizontal: spacing.md, paddingVertical: 14,
@@ -344,15 +359,10 @@ const styles = StyleSheet.create({
   stepItem: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10,
+    borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 12,
     marginTop: 8, borderWidth: 1, borderColor: colors.border,
   },
-  stepBadge: {
-    width: 28, height: 28, borderRadius: 14,
-    backgroundColor: colors.bg,
-    justifyContent: 'center', alignItems: 'center',
-  },
-  stepItemText: { ...typography.bodySmall, color: colors.text },
+  stepItemText: { ...typography.body, color: colors.text },
   stepItemMeta: { ...typography.caption, color: colors.textFaint, marginTop: 2 },
 
   addStepBox: {
@@ -361,23 +371,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.md, gap: spacing.sm,
     borderWidth: 1, borderColor: colors.border,
   },
-  stepRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' },
-  typeToggle: { flexDirection: 'row', gap: 6, flex: 1 },
-  typeBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 10, paddingVertical: 8,
-    borderRadius: radius.pill, backgroundColor: colors.bg,
-    borderWidth: 1, borderColor: colors.border,
-  },
-  typeBtnActive: { borderColor: colors.primary },
-  typeBtnText: { ...typography.caption, color: colors.textMuted },
-  durBox: { width: 90 },
+  stepRow: { flexDirection: 'row', gap: spacing.sm },
   durLabel: { ...typography.caption, color: colors.textMuted, marginBottom: 4 },
   durInput: {
     backgroundColor: colors.bg, borderRadius: radius.sm,
     paddingHorizontal: 10, paddingVertical: 10,
     color: colors.text, borderWidth: 1, borderColor: colors.border,
-    fontSize: 14, textAlign: 'center',
+    fontSize: 14,
   },
   addStepBtn: {
     flexDirection: 'row', justifyContent: 'center', alignItems: 'center',

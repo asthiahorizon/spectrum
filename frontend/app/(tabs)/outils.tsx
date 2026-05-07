@@ -34,7 +34,7 @@ export default function ToolsScreen() {
   const tools: ToolItem[] = [
     {
       icon: <Activity color={colors.primary} size={24} strokeWidth={1.5} />,
-      title: 'Check-in énergétique',
+      title: 'Check-in',
       subtitle: 'Identifier votre état actuel en moins de 30 secondes',
       href: '/checkin',
       testID: 'tools-checkin',
@@ -50,7 +50,7 @@ export default function ToolsScreen() {
     },
     {
       icon: <ShieldAlert color={colors.shutdownAccent} size={24} strokeWidth={1.5} />,
-      title: 'Protocoles anti-meltdown',
+      title: 'Protocole',
       subtitle: 'Actions aidantes en cas de surcharge',
       href: '/protocols',
       testID: 'tools-protocols',

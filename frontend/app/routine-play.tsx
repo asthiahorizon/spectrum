@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, G } from 'react-native-svg';
-import { ChevronRight, X, Check, Star, Clock, Hand, Pause, Play } from 'lucide-react-native';
+import { ChevronRight, X, Check, Star, Pause, Play } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../src/theme';
 import { KEYS, loadJSON, saveJSON, uid } from '../src/storage';
 import { Routine, RoutineHistoryEntry } from '../src/seed';
@@ -67,7 +67,6 @@ export default function RoutinePlay() {
   const step = routine.steps[index];
   const total = routine.steps.length;
   const stepDur = step?.durationSec ?? 0;
-  const stepType = step?.type ?? 'action';
 
   const next = () => {
     if (index < total - 1) {
@@ -169,16 +168,6 @@ export default function RoutinePlay() {
       </View>
 
       <View style={styles.stepWrap}>
-        <View style={styles.stepTypeBadge}>
-          {stepType === 'transition' ? (
-            <Clock color={colors.batterySensory} size={14} strokeWidth={1.5} />
-          ) : (
-            <Hand color={colors.batterySocial} size={14} strokeWidth={1.5} />
-          )}
-          <Text style={[styles.stepTypeText, { color: stepType === 'transition' ? colors.batterySensory : colors.batterySocial }]}>
-            {stepType === 'transition' ? 'Transition' : 'Action'}
-          </Text>
-        </View>
         <Text style={styles.stepCount}>Étape {index + 1} sur {total}</Text>
         <Text style={styles.stepText} testID="routine-step-text">{step.text}</Text>
 

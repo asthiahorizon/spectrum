@@ -36,14 +36,25 @@ export default function Experiences() {
   const [feeling, setFeeling] = useState('');
   const [emotions, setEmotions] = useState<string[]>([]);
   const [adaptations, setAdaptations] = useState<string[]>([]);
-  const [overload, setOverload] = useState(50);
-  const [safety, setSafety] = useState(50);
-  const [fatigue, setFatigue] = useState(50);
-  const [energy, setEnergy] = useState(50);
+  const [social, setSocial] = useState(50);
+  const [sensory, setSensory] = useState(50);
+  const [cognitive, setCognitive] = useState(50);
 
   const load = useCallback(async () => {
     const e = await loadJSON<Experience[]>(KEYS.EXPERIENCES, []);
-    setItems(e);
+    // migrate old gauges (overload/safety/fatigue/energy) to defaults if missing
+    const migrated = e.map((it: Experience & { gauges: Record<string, number> }) => {
+      const g = it.gauges || {};
+      return {
+        ...it,
+        gauges: {
+          social: g.social ?? 50,
+          sensory: g.sensory ?? 50,
+          cognitive: g.cognitive ?? 50,
+        },
+      };
+    }) as Experience[];
+    setItems(migrated);
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -64,9 +75,7 @@ export default function Experiences() {
         else placeCounts[it.place].dereg += 1;
       }
       if (it.type === 'deregulante') {
-        it.emotions.forEach((e) => {
-          triggerEmotions[e] = (triggerEmotions[e] || 0) + 1;
-        });
+        it.emotions.forEach((e) => { triggerEmotions[e] = (triggerEmotions[e] || 0) + 1; });
       }
     });
     const topReg = Object.entries(placeCounts).sort((a, b) => b[1].reg - a[1].reg).filter(([, v]) => v.reg >= 2)[0];
@@ -80,7 +89,7 @@ export default function Experiences() {
     setType('regulante');
     setTitle(''); setPlace(''); setContext(''); setFeeling('');
     setEmotions([]); setAdaptations([]);
-    setOverload(50); setSafety(50); setFatigue(50); setEnergy(50);
+    setSocial(50); setSensory(50); setCognitive(50);
     setShowCreate(true);
   };
 
@@ -89,8 +98,7 @@ export default function Experiences() {
     setType(it.type);
     setTitle(it.title); setPlace(it.place); setContext(it.context); setFeeling(it.feeling);
     setEmotions([...it.emotions]); setAdaptations([...it.adaptations]);
-    setOverload(it.gauges.overload); setSafety(it.gauges.safety);
-    setFatigue(it.gauges.fatigue); setEnergy(it.gauges.energy);
+    setSocial(it.gauges.social); setSensory(it.gauges.sensory); setCognitive(it.gauges.cognitive);
     setShowCreate(true);
   };
 
@@ -108,7 +116,7 @@ export default function Experiences() {
         type, title: title.trim(), place: place.trim(),
         context: context.trim(), feeling: feeling.trim(),
         emotions, adaptations,
-        gauges: { overload, safety, fatigue, energy },
+        gauges: { social: Math.round(social), sensory: Math.round(sensory), cognitive: Math.round(cognitive) },
       } : i);
     } else {
       const exp: Experience = {
@@ -121,7 +129,7 @@ export default function Experiences() {
         feeling: feeling.trim(),
         emotions,
         adaptations,
-        gauges: { overload, safety, fatigue, energy },
+        gauges: { social: Math.round(social), sensory: Math.round(sensory), cognitive: Math.round(cognitive) },
       };
       updated = [exp, ...items];
     }
@@ -170,19 +178,13 @@ export default function Experiences() {
           <View style={styles.patternCard}>
             <Text style={styles.patternLabel}>Patterns détectés</Text>
             {patterns.topReg && (
-              <Text style={styles.patternLine}>
-                ✿ <Text style={{ color: colors.regulation }}>{patterns.topReg[0]}</Text> vous régule souvent.
-              </Text>
+              <Text style={styles.patternLine}>✿ <Text style={{ color: colors.regulation }}>{patterns.topReg[0]}</Text> vous régule souvent.</Text>
             )}
             {patterns.topDereg && (
-              <Text style={styles.patternLine}>
-                ⚠ <Text style={{ color: colors.meltdown }}>{patterns.topDereg[0]}</Text> tend à dérégler.
-              </Text>
+              <Text style={styles.patternLine}>⚠ <Text style={{ color: colors.meltdown }}>{patterns.topDereg[0]}</Text> tend à dérégler.</Text>
             )}
             {patterns.topEmo && (
-              <Text style={styles.patternLine}>
-                Émotion fréquente en surcharge : <Text style={{ color: colors.primary }}>{patterns.topEmo[0]}</Text>
-              </Text>
+              <Text style={styles.patternLine}>Émotion fréquente en surcharge : <Text style={{ color: colors.primary }}>{patterns.topEmo[0]}</Text></Text>
             )}
           </View>
         )}
@@ -210,7 +212,7 @@ export default function Experiences() {
               <TouchableOpacity onPress={() => openEdit(it)} testID={`exp-edit-${it.id}`} style={{ padding: 4 }}>
                 <Edit3 color={colors.textFaint} size={14} strokeWidth={1.5} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => del(it.id)} testID={`exp-del-${it.id}`}>
+              <TouchableOpacity onPress={() => del(it.id)} testID={`exp-del-${it.id}`} style={{ padding: 4 }}>
                 <Trash2 color={colors.textFaint} size={14} strokeWidth={1.5} />
               </TouchableOpacity>
             </View>
@@ -222,10 +224,9 @@ export default function Experiences() {
             )}
             {it.feeling ? <Text style={styles.expFeel}>{it.feeling}</Text> : null}
             <View style={styles.gauges}>
-              <Gauge label="Surcharge" v={it.gauges.overload} color={colors.overload} />
-              <Gauge label="Sécurité" v={it.gauges.safety} color={colors.regulation} />
-              <Gauge label="Fatigue" v={it.gauges.fatigue} color={colors.fatigue} />
-              <Gauge label="Énergie" v={it.gauges.energy} color={colors.batteryCognitive} />
+              <Gauge label="Social" v={it.gauges.social} color={colors.batterySocial} />
+              <Gauge label="Sensoriel" v={it.gauges.sensory} color={colors.batterySensory} />
+              <Gauge label="Cognitif" v={it.gauges.cognitive} color={colors.batteryCognitive} />
             </View>
             {(it.emotions.length > 0 || it.adaptations.length > 0) && (
               <View style={styles.tags}>
@@ -303,10 +304,9 @@ export default function Experiences() {
               </View>
 
               <Text style={styles.label}>Jauges</Text>
-              <SliderRow label="Surcharge" v={overload} setV={setOverload} color={colors.overload} testID="exp-g-overload" />
-              <SliderRow label="Sécurité" v={safety} setV={setSafety} color={colors.regulation} testID="exp-g-safety" />
-              <SliderRow label="Fatigue" v={fatigue} setV={setFatigue} color={colors.fatigue} testID="exp-g-fatigue" />
-              <SliderRow label="Énergie" v={energy} setV={setEnergy} color={colors.batteryCognitive} testID="exp-g-energy" />
+              <SliderRow label="Social" v={social} setV={setSocial} color={colors.batterySocial} testID="exp-g-social" />
+              <SliderRow label="Sensoriel" v={sensory} setV={setSensory} color={colors.batterySensory} testID="exp-g-sensory" />
+              <SliderRow label="Cognitif" v={cognitive} setV={setCognitive} color={colors.batteryCognitive} testID="exp-g-cognitive" />
 
               <TouchableOpacity style={styles.saveBtn} onPress={save} testID="exp-save">
                 <Text style={styles.saveBtnText}>Enregistrer</Text>
@@ -349,6 +349,7 @@ function SliderRow({ label, v, setV, color, testID }: { label: string; v: number
       <Slider
         minimumValue={0}
         maximumValue={100}
+        step={1}
         value={v}
         onValueChange={setV}
         minimumTrackTintColor={color}

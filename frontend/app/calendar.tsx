@@ -141,7 +141,7 @@ export default function CalendarScreen() {
         ...e,
         date: selectedDay,
         time, title: title.trim(), kind,
-        costs: { social, sensory, cognitive },
+        costs: { social: Math.round(social), sensory: Math.round(sensory), cognitive: Math.round(cognitive) },
         note: note.trim() || undefined,
       } : e);
     } else {
@@ -151,7 +151,7 @@ export default function CalendarScreen() {
         time,
         title: title.trim(),
         kind,
-        costs: { social, sensory, cognitive },
+        costs: { social: Math.round(social), sensory: Math.round(sensory), cognitive: Math.round(cognitive) },
         note: note.trim() || undefined,
       };
       updated = [...events, ev];
@@ -397,6 +397,7 @@ function CostSlider({ label, v, setV, color, testID }: { label: string; v: numbe
       <Slider
         minimumValue={0}
         maximumValue={100}
+        step={1}
         value={v}
         onValueChange={setV}
         minimumTrackTintColor={color}

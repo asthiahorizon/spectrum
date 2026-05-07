@@ -13,12 +13,12 @@ export type RoutineStep = {
   id: string;
   text: string;
   durationSec?: number; // 0 or undefined = manual next; >0 = auto countdown
-  type?: 'action' | 'transition';
 };
 
 export type Routine = {
   id: string;
   name: string;
+  type?: 'action' | 'transition';
   steps: RoutineStep[];
   icon: string;
 };
@@ -72,10 +72,9 @@ export type Experience = {
   emotions: string[];
   adaptations: string[];
   gauges: {
-    overload: number;
-    safety: number;
-    fatigue: number;
-    energy: number;
+    social: number;
+    sensory: number;
+    cognitive: number;
   };
 };
 
@@ -104,38 +103,41 @@ export const defaultRoutines: Routine[] = [
   {
     id: uid(),
     name: 'Matin',
+    type: 'action',
     icon: 'sunrise',
     steps: [
-      { id: uid(), text: 'Boire un verre d\'eau', type: 'action', durationSec: 0 },
-      { id: uid(), text: 'Respirer calmement', type: 'transition', durationSec: 60 },
-      { id: uid(), text: 'S\'étirer doucement', type: 'transition', durationSec: 120 },
-      { id: uid(), text: 'Petit-déjeuner calme', type: 'action', durationSec: 0 },
-      { id: uid(), text: 'Vérifier l\'agenda', type: 'action', durationSec: 0 },
+      { id: uid(), text: 'Boire un verre d\'eau', durationSec: 0 },
+      { id: uid(), text: 'Respirer calmement', durationSec: 60 },
+      { id: uid(), text: 'S\'étirer doucement', durationSec: 120 },
+      { id: uid(), text: 'Petit-déjeuner calme', durationSec: 0 },
+      { id: uid(), text: 'Vérifier l\'agenda', durationSec: 0 },
     ],
   },
   {
     id: uid(),
     name: 'Récupération après surcharge',
+    type: 'transition',
     icon: 'heart',
     steps: [
-      { id: uid(), text: 'Trouver un endroit calme', type: 'action', durationSec: 0 },
-      { id: uid(), text: 'Réduire les lumières', type: 'action', durationSec: 0 },
-      { id: uid(), text: 'Mettre le casque antibruit', type: 'action', durationSec: 0 },
-      { id: uid(), text: 'Boire de l\'eau lentement', type: 'transition', durationSec: 60 },
-      { id: uid(), text: 'Respirer', type: 'transition', durationSec: 300 },
-      { id: uid(), text: 'Rester immobile sans rien faire', type: 'transition', durationSec: 600 },
+      { id: uid(), text: 'Trouver un endroit calme', durationSec: 0 },
+      { id: uid(), text: 'Réduire les lumières', durationSec: 0 },
+      { id: uid(), text: 'Mettre le casque antibruit', durationSec: 0 },
+      { id: uid(), text: 'Boire de l\'eau lentement', durationSec: 60 },
+      { id: uid(), text: 'Respirer', durationSec: 300 },
+      { id: uid(), text: 'Rester immobile sans rien faire', durationSec: 600 },
     ],
   },
   {
     id: uid(),
     name: 'Préparation au sommeil',
+    type: 'transition',
     icon: 'moon',
     steps: [
-      { id: uid(), text: 'Tamiser les lumières', type: 'action', durationSec: 0 },
-      { id: uid(), text: 'Couper les écrans', type: 'action', durationSec: 0 },
-      { id: uid(), text: 'Tisane ou eau tiède', type: 'transition', durationSec: 300 },
-      { id: uid(), text: 'Brossage des dents', type: 'action', durationSec: 0 },
-      { id: uid(), text: 'Lecture douce ou silence', type: 'transition', durationSec: 600 },
+      { id: uid(), text: 'Tamiser les lumières', durationSec: 0 },
+      { id: uid(), text: 'Couper les écrans', durationSec: 0 },
+      { id: uid(), text: 'Tisane ou eau tiède', durationSec: 300 },
+      { id: uid(), text: 'Brossage des dents', durationSec: 0 },
+      { id: uid(), text: 'Lecture douce ou silence', durationSec: 600 },
     ],
   },
 ];
