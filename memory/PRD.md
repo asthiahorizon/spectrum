@@ -1,36 +1,26 @@
-# App Mobile Neurocompatible — Calme
+# App Mobile Neurocompatible — Spectrum
 
 ## Vue d'ensemble
 Application mobile React Native Expo dédiée aux personnes autistes et neurodivergentes.
-Objectif : réduire la charge cognitive, accompagner la régulation, structurer le quotidien.
+Nom : **Spectrum**. Stockage 100% local AsyncStorage.
 
-## Stockage
-- **Local uniquement** via AsyncStorage. Aucune donnée envoyée en ligne.
-
-## Architecture
-- Expo Router avec navigation par onglets (5 onglets : Accueil / Timer / Routines / Journal / Outils)
-- Écrans modaux/fullscreen : Check-in, Shutdown, Timer plein écran, Routine play, Protocoles, Audio, Profil sensoriel
-
-## Fonctionnalités implémentées
-1. **Accueil** : salutation contextuelle, état actuel (3 batteries), 4 raccourcis (timer/audio/protocole/silence), routines du jour, historique récent
-2. **Quarter Timer** : cercle SVG avec cache qui diminue, mode compte à rebours / chronomètre, presets personnalisables (couleur, durée, nom), mode plein écran, vibrations douces toggle
-3. **Routines** : CRUD complet, lecture étape par étape (focus 1 étape), bilan post-routine avec note 1-5, historique daté
-4. **Journal des ressentis** : emoji, sensations, événement, note, 6 tags couleur (meltdown/shutdown/surcharge/fatigue/régulation/récupération)
-5. **Check-in énergétique** : 4 sliders (sociale/sensorielle/cognitive/surcharge), pas d'historique, <30s
-6. **Protocoles anti-meltdown** : CRUD, lecture en gros boutons cochables, mode faible stimulation
-7. **Régulation audio** : bibliothèque 8 sons par catégorie, favoris, lecteur visuel avec animation respiration, mode écran noir
-8. **Profil sensoriel** : 10 sliders (foule/bruit/lumière...), radar SVG, insights automatiques sur déclencheurs principaux
-9. **Mode silence (langage faible)** : messages pré-enregistrés ultra simples, affichage en grand pour montrer
+## Fonctionnalités
+1. **Accueil** : salutation contextuelle, 4 batteries (sociale/sensorielle/cognitive/**surcharge**), 4 raccourcis, routines avec « dernière fois ★ »
+2. **Quarter Timer** : style Time Timer (cercle horloge + secteur rouge qui diminue), tick marks, presets, plein écran, vibrations, chronomètre
+3. **Routines** : steps avec **type** (action/transition) + **durée**, lecture étape par étape avec **countdown** quand durée>0, filtre Toutes/Actions/Transitions, bilan 1-5★
+4. **Journal** : emoji, sensations, événement, note, 6 tags
+5. **Check-in énergétique** : 4 sliders, <30s
+6. **Protocoles anti-meltdown** : CRUD, lecture gros boutons cochables
+7. **Régulation** (anciennement audio) : bibliothèque, favoris, lecteur respiration, mode noir
+8. **Profil sensoriel** : 10 sliders, radar SVG, insights
+9. **Mode silence** : **zone message custom** + 6 messages enregistrés, affichage en grand
+10. **NEW — Expériences régulantes/dérégulantes** : type, lieu, contexte, ressenti, émotions, adaptations, 4 jauges (surcharge/sécurité/fatigue/énergie), **détection de patterns** automatique
+11. **NEW — Calendrier neurocompatible** : vue semaine, navigation, événements avec coûts énergétiques (social/sensoriel/cognitif), pauses & récupérations, alerte journée chargée
 
 ## Design
-- Mode sombre par défaut : bleu nuit (#0F172A) + lavande (#A78BFA)
-- Couleurs douces désaturées, batteries colorées (pêche/indigo/sauge)
-- Touch targets ≥56px, espacements généreux, zéro animation rapide
-- Typographie 300/400, lucide-react-native pour les icônes
+Mode sombre — bleu nuit (#0F172A) + lavande (#A78BFA). Touch ≥56px. Zéro animation rapide.
 
-## Données d'amorçage
-Au 1er lancement : 4 presets timer, 3 routines, 3 protocoles, 6 messages silence pré-créés.
+## Stockage
+AsyncStorage local. Aucun backend, aucune intégration externe.
+Données seedées au 1er lancement uniquement (flag `seeded_v1`).
 
-## Notes
-- Audio : lecteur visuel de respiration uniquement (pas de fichiers audio bundlés). Animation breath ring pour guidance.
-- Aucune intégration externe : aucune clé API requise.
