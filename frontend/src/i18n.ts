@@ -74,7 +74,7 @@ const fr = {
   tools_calendar: 'Calendrier neurocompatible', tools_calendar_sub: 'Agenda basé sur l\'énergie',
   tools_profile: 'Profil sensoriel', tools_profile_sub: 'Découvrir vos sensibilités et patterns',
   tools_settings: 'Réglages', tools_settings_sub: 'Langue, préférences',
-  tools_privacy: '🤍 Spectrum. Toutes vos données restent sur votre appareil.',
+  tools_privacy: '🤍 Atypic Spectrum. Toutes vos données restent sur votre appareil.',
 
   // Check-in
   checkin_title: 'Comment ça va, là ?',
@@ -160,7 +160,7 @@ const fr = {
   // Settings
   settings_title: 'Réglages', settings_lang: 'Langue de l\'application',
   settings_lang_fr: 'Français', settings_lang_en: 'English', settings_lang_de: 'Deutsch',
-  settings_about: 'Spectrum — application 100% locale, vos données restent sur votre appareil.',
+  settings_about: 'Atypic Spectrum — application 100% locale, vos données restent sur votre appareil.',
 };
 
 const en: typeof fr = {
@@ -224,7 +224,7 @@ const en: typeof fr = {
   tools_calendar: 'Neuro-friendly calendar', tools_calendar_sub: 'Energy-based agenda',
   tools_profile: 'Sensory profile', tools_profile_sub: 'Discover your sensitivities and patterns',
   tools_settings: 'Settings', tools_settings_sub: 'Language, preferences',
-  tools_privacy: '🤍 Spectrum. All your data stays on your device.',
+  tools_privacy: '🤍 Atypic Spectrum. All your data stays on your device.',
 
   checkin_title: 'How are you, right now?',
   checkin_intro: 'Slide without thinking. What matters is how you feel now.',
@@ -366,7 +366,7 @@ const de: typeof fr = {
   tools_calendar: 'Neurokompatibler Kalender', tools_calendar_sub: 'Energie-basierter Tagesplan',
   tools_profile: 'Sensorisches Profil', tools_profile_sub: 'Sensitivitäten und Muster entdecken',
   tools_settings: 'Einstellungen', tools_settings_sub: 'Sprache, Präferenzen',
-  tools_privacy: '🤍 Spectrum. Alle Daten bleiben auf deinem Gerät.',
+  tools_privacy: '🤍 Atypic Spectrum. Alle Daten bleiben auf deinem Gerät.',
 
   checkin_title: 'Wie geht es dir gerade?',
   checkin_intro: 'Schiebe ohne Nachdenken. Wichtig ist nur, was du jetzt fühlst.',
@@ -444,7 +444,7 @@ const de: typeof fr = {
 
   settings_title: 'Einstellungen', settings_lang: 'App-Sprache',
   settings_lang_fr: 'Français', settings_lang_en: 'English', settings_lang_de: 'Deutsch',
-  settings_about: 'Spectrum — vollständig lokal, deine Daten bleiben auf deinem Gerät.',
+  settings_about: 'Atypic Spectrum — vollständig lokal, deine Daten bleiben auf deinem Gerät.',
 };
 
 const STRINGS: Record<Lang, typeof fr> = { fr, en, de };
