@@ -18,6 +18,7 @@ import { X, Plus, Trash2, ChevronLeft, ChevronRight, AlertCircle, Edit3 } from '
 import { colors, radius, spacing, typography } from '../src/theme';
 import { KEYS, loadJSON, saveJSON, uid } from '../src/storage';
 import { EnergyEvent } from '../src/seed';
+import { usePlan, FREE_LIMITS } from '../src/plan';
 
 const KIND_META = {
   event: { label: 'Événement', color: colors.primary },
@@ -66,6 +67,7 @@ function dayFill(events: EnergyEvent[], dKey: string) {
 
 export default function CalendarScreen() {
   const router = useRouter();
+  const { isPlus } = usePlan();
   const [events, setEvents] = useState<EnergyEvent[]>([]);
   const [weekStart, setWeekStart] = useState(() => {
     const d = new Date();
@@ -112,6 +114,13 @@ export default function CalendarScreen() {
   const hasNoRecovery = dayEvents.length > 0 && !dayEvents.some((e) => e.kind === 'recovery');
 
   const openCreate = (k?: 'event' | 'recovery') => {
+    if (!isPlus) {
+      const dayEventsCount = events.filter((e) => e.date === selectedDay && e.kind === 'event').length;
+      if ((k === 'event' || !k) && dayEventsCount >= FREE_LIMITS.eventsPerDay) {
+        router.push('/paywall');
+        return;
+      }
+    }
     setEditingId(null);
     setTitle('');
     setTime('09:00');

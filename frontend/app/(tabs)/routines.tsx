@@ -24,6 +24,7 @@ import {
 import { colors, radius, spacing, typography } from '../../src/theme';
 import { KEYS, loadJSON, saveJSON, uid } from '../../src/storage';
 import { Routine, RoutineHistoryEntry, RoutineStep, defaultRoutines } from '../../src/seed';
+import { usePlan, FREE_LIMITS } from '../../src/plan';
 
 type Filter = 'all' | 'action' | 'transition';
 
@@ -37,6 +38,7 @@ function fmtDur(sec?: number) {
 
 export default function RoutinesScreen() {
   const router = useRouter();
+  const { isPlus } = usePlan();
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [history, setHistory] = useState<RoutineHistoryEntry[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
@@ -63,6 +65,10 @@ export default function RoutinesScreen() {
   }, [routines, filter]);
 
   const openCreate = () => {
+    if (!isPlus && routines.length >= FREE_LIMITS.routines) {
+      router.push('/paywall');
+      return;
+    }
     setEditingId(null);
     setName('');
     setRoutineType('action');

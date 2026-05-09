@@ -16,6 +16,8 @@ import { Plus, X, Trash2 } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../../src/theme';
 import { KEYS, loadJSON, saveJSON, uid } from '../../src/storage';
 import { JournalEntry } from '../../src/seed';
+import { usePlan, FREE_LIMITS } from '../../src/plan';
+import { useRouter } from 'expo-router';
 
 const EMOTIONS = ['🌊', '🌧️', '🌤️', '☀️', '🌫️', '⚡', '🌙', '🤍', '🌪️', '🌱'];
 
@@ -29,6 +31,8 @@ const TAGS = [
 ];
 
 export default function JournalScreen() {
+  const router = useRouter();
+  const { isPlus } = usePlan();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [showCreate, setShowCreate] = useState(false);
   const [emotion, setEmotion] = useState(EMOTIONS[0]);
@@ -45,6 +49,10 @@ export default function JournalScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const openCreate = () => {
+    if (!isPlus && entries.length >= FREE_LIMITS.journalEntries) {
+      router.push('/paywall');
+      return;
+    }
     setEmotion(EMOTIONS[0]);
     setSensations('');
     setEvent('');

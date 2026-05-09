@@ -5,12 +5,13 @@ import { View, ActivityIndicator } from 'react-native';
 import { ensureSeeded } from '../src/seed';
 import { colors } from '../src/theme';
 import { loadLang } from '../src/i18n';
+import { loadPlan } from '../src/plan';
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    Promise.all([loadLang(), ensureSeeded()]).finally(() => setReady(true));
+    Promise.all([loadLang(), loadPlan(), ensureSeeded()]).finally(() => setReady(true));
   }, []);
 
   if (!ready) {
@@ -41,6 +42,7 @@ export default function RootLayout() {
         <Stack.Screen name="experiences" />
         <Stack.Screen name="calendar" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
       </Stack>
     </>
   );

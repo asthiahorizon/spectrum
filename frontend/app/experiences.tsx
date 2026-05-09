@@ -17,12 +17,14 @@ import { X, Plus, Trash2, Sparkles, AlertTriangle, Edit3 } from 'lucide-react-na
 import { colors, radius, spacing, typography } from '../src/theme';
 import { KEYS, loadJSON, saveJSON, uid } from '../src/storage';
 import { Experience } from '../src/seed';
+import { usePlan, FREE_LIMITS } from '../src/plan';
 
 const EMOTIONS = ['joie', 'calme', 'fatigue', 'colère', 'tristesse', 'frustration', 'gratitude', 'anxiété', 'soulagement'];
 const ADAPTATIONS = ['casque', 'pause', 'isolement', 'eau', 'mouvement', 'respiration', 'stim', 'lumière douce', 'distance'];
 
 export default function Experiences() {
   const router = useRouter();
+  const { isPlus } = usePlan();
   const [items, setItems] = useState<Experience[]>([]);
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -85,6 +87,10 @@ export default function Experiences() {
   }, [items]);
 
   const openCreate = () => {
+    if (!isPlus && items.length >= FREE_LIMITS.experiences) {
+      router.push('/paywall');
+      return;
+    }
     setEditingId(null);
     setType('regulante');
     setTitle(''); setPlace(''); setContext(''); setFeeling('');
