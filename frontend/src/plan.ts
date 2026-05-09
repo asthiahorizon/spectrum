@@ -14,7 +14,7 @@ const KEY = 'user_plan';
 const EXPIRY_KEY = 'user_plan_expiry';
 
 // Apple App Store Connect product id (à créer dans App Store Connect)
-export const IOS_PRODUCT_ID = 'com.atypic.spectrum.plus.monthly';
+export const IOS_PRODUCT_ID = 'com.asthiahorizon.atypicspectrum.monthly';
 export const PRICE_LABEL = '4,99 CHF / mois';
 
 // FREE limits
