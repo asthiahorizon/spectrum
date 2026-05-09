@@ -161,6 +161,15 @@ const fr = {
   settings_title: 'Réglages', settings_lang: 'Langue de l\'application',
   settings_lang_fr: 'Français', settings_lang_en: 'English', settings_lang_de: 'Deutsch',
   settings_about: 'Atypic Spectrum — application 100% locale, vos données restent sur votre appareil.',
+  // Subscription
+  sub_title: 'Abonnement',
+  sub_free: 'Plan Free',
+  sub_plus: 'Atypic Spectrum Plus',
+  sub_free_desc: 'Sans limites de temps. Quelques quotas pour découvrir.',
+  sub_plus_desc: 'Tout débloqué. Sans pression, à votre rythme.',
+  sub_manage: 'Gérer l\'abonnement',
+  sub_discover: 'Découvrir Plus',
+  sub_active_until: 'Actif jusqu\'au {date}',
 };
 
 const en: typeof fr = {
@@ -303,6 +312,14 @@ const en: typeof fr = {
   settings_title: 'Settings', settings_lang: 'App language',
   settings_lang_fr: 'Français', settings_lang_en: 'English', settings_lang_de: 'Deutsch',
   settings_about: 'Spectrum — fully local app, your data stays on your device.',
+  sub_title: 'Subscription',
+  sub_free: 'Free plan',
+  sub_plus: 'Atypic Spectrum Plus',
+  sub_free_desc: 'No time limit. A few quotas to get started.',
+  sub_plus_desc: 'Everything unlocked. No pressure, at your pace.',
+  sub_manage: 'Manage subscription',
+  sub_discover: 'Discover Plus',
+  sub_active_until: 'Active until {date}',
 };
 
 const de: typeof fr = {
@@ -445,6 +462,14 @@ const de: typeof fr = {
   settings_title: 'Einstellungen', settings_lang: 'App-Sprache',
   settings_lang_fr: 'Français', settings_lang_en: 'English', settings_lang_de: 'Deutsch',
   settings_about: 'Atypic Spectrum — vollständig lokal, deine Daten bleiben auf deinem Gerät.',
+  sub_title: 'Abonnement',
+  sub_free: 'Free-Plan',
+  sub_plus: 'Atypic Spectrum Plus',
+  sub_free_desc: 'Keine Zeitbegrenzung. Ein paar Quoten zum Einstieg.',
+  sub_plus_desc: 'Alles freigeschaltet. Ohne Druck, in deinem Tempo.',
+  sub_manage: 'Abonnement verwalten',
+  sub_discover: 'Plus entdecken',
+  sub_active_until: 'Aktiv bis {date}',
 };
 
 const STRINGS: Record<Lang, typeof fr> = { fr, en, de };

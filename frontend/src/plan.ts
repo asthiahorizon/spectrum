@@ -4,6 +4,9 @@
 
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+// Metro picks `iap.ios.ts` only on iOS native build (real react-native-iap).
+// On web / Android / Expo Go, it falls back to `iap.ts` (stub returning null).
+import { IapModule as RNIap } from './iap';
 
 export type Plan = 'free' | 'plus';
 
@@ -68,42 +71,50 @@ export function usePlan() {
 // import * as RNIap from 'react-native-iap';
 
 export async function purchasePlus(): Promise<{ ok: boolean; reason?: string }> {
-  // PRODUCTION:
-  // try {
-  //   await RNIap.initConnection();
-  //   const purchase = await RNIap.requestSubscription({ sku: IOS_PRODUCT_ID });
-  //   if (purchase) {
-  //     // Validate receipt server-side (recommended) or trust client for MVP
-  //     const expiry = Date.now() + 31 * 24 * 60 * 60 * 1000; // ~1 month
-  //     await setPlan('plus', expiry);
-  //     await RNIap.finishTransaction({ purchase });
-  //     return { ok: true };
-  //   }
-  //   return { ok: false, reason: 'cancelled' };
-  // } catch (e: any) {
-  //   return { ok: false, reason: e?.message || 'error' };
-  // }
+  // PRODUCTION (iOS native build with react-native-iap linked):
+  if (RNIap) {
+    try {
+      await RNIap.initConnection();
+      const purchase: any = await RNIap.requestSubscription({ sku: IOS_PRODUCT_ID });
+      if (purchase) {
+        // Pour MVP : on fait confiance au client. À renforcer avec validation server-side du receipt.
+        const expiry = Date.now() + 31 * 24 * 60 * 60 * 1000; // ~1 mois
+        await setPlan('plus', expiry);
+        try { await RNIap.finishTransaction({ purchase }); } catch (_e) { /* noop */ }
+        return { ok: true };
+      }
+      return { ok: false, reason: 'cancelled' };
+    } catch (e: any) {
+      const msg = String(e?.message || e || '');
+      if (/cancel/i.test(msg)) return { ok: false, reason: 'cancelled' };
+      return { ok: false, reason: msg || 'error' };
+    }
+  }
 
-  // DEV/PREVIEW: simulate immediate success (1 month)
+  // DEV / Expo Go / web : simulate immediate success (1 mois) pour tester le flow
   const expiry = Date.now() + 31 * 24 * 60 * 60 * 1000;
   await setPlan('plus', expiry);
   return { ok: true };
 }
 
 export async function restorePurchases(): Promise<{ ok: boolean; reason?: string }> {
-  // PRODUCTION:
-  // try {
-  //   const purchases = await RNIap.getAvailablePurchases();
-  //   const active = purchases.find((p) => p.productId === IOS_PRODUCT_ID);
-  //   if (active) {
-  //     const expiry = Date.now() + 31 * 24 * 60 * 60 * 1000;
-  //     await setPlan('plus', expiry);
-  //     return { ok: true };
-  //   }
-  //   return { ok: false, reason: 'no-active-subscription' };
-  // } catch (e: any) {
-  //   return { ok: false, reason: e?.message || 'error' };
-  // }
+  // PRODUCTION (iOS native build):
+  if (RNIap) {
+    try {
+      await RNIap.initConnection();
+      const purchases: any[] = await RNIap.getAvailablePurchases();
+      const active = purchases?.find((p) => p.productId === IOS_PRODUCT_ID);
+      if (active) {
+        const expiry = Date.now() + 31 * 24 * 60 * 60 * 1000;
+        await setPlan('plus', expiry);
+        return { ok: true };
+      }
+      return { ok: false, reason: 'no-active-subscription' };
+    } catch (e: any) {
+      return { ok: false, reason: e?.message || 'error' };
+    }
+  }
+  // DEV / Expo Go : pas de restauration possible
   return { ok: false, reason: 'no-active-subscription' };
 }
 
