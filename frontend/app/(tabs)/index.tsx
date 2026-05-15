@@ -18,6 +18,8 @@ import {
   Sparkles,
   Calendar as CalendarIcon,
   Compass,
+  ListChecks,
+  BookHeart,
 } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../../src/theme';
 import { KEYS, loadJSON } from '../../src/storage';
@@ -130,6 +132,20 @@ export default function HomeScreen() {
             sub={t('qa_timer_sub')}
             onPress={() => router.push('/timer')}
             testID="home-action-timer"
+          />
+          <QuickAction
+            icon={<ListChecks color={colors.batterySocial} size={26} strokeWidth={1.5} />}
+            label={t('tab_routines')}
+            sub={t('routines_subtitle')}
+            onPress={() => router.push('/routines')}
+            testID="home-action-routines"
+          />
+          <QuickAction
+            icon={<BookHeart color={colors.batterySensory} size={26} strokeWidth={1.5} />}
+            label={t('tab_journal')}
+            sub={t('journal_subtitle')}
+            onPress={() => router.push('/journal')}
+            testID="home-action-journal"
           />
           <QuickAction
             icon={<ShieldAlert color={colors.shutdownAccent} size={26} strokeWidth={1.5} />}

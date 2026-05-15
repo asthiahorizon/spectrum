@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { X, Plus, ChevronRight, Trash2, ShieldAlert } from 'lucide-react-native';
+import { X, Plus, ChevronRight, Trash2, Edit3, ShieldAlert } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../src/theme';
 import { KEYS, loadJSON, saveJSON, uid } from '../src/storage';
 import { Protocol, defaultProtocols } from '../src/seed';
@@ -21,6 +21,7 @@ export default function ProtocolsScreen() {
   const router = useRouter();
   const [protocols, setProtocols] = useState<Protocol[]>([]);
   const [showCreate, setShowCreate] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [actionsText, setActionsText] = useState('');
 
@@ -31,27 +32,51 @@ export default function ProtocolsScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  const openCreate = () => {
+    setEditingId(null);
+    setName('');
+    setActionsText('');
+    setShowCreate(true);
+  };
+
+  const openEdit = (p: Protocol) => {
+    setEditingId(p.id);
+    setName(p.name);
+    setActionsText(p.actions.map((a) => a.text).join('\n'));
+    setShowCreate(true);
+  };
+
   const save = async () => {
     const lines = actionsText.split('\n').map((s) => s.trim()).filter(Boolean);
     if (!name.trim() || lines.length === 0) return;
-    const np: Protocol = {
-      id: uid(),
-      name: name.trim(),
-      actions: lines.map((t) => ({ id: uid(), text: t })),
-    };
-    const updated = [np, ...protocols];
+    let updated: Protocol[];
+    if (editingId) {
+      updated = protocols.map((p) =>
+        p.id === editingId
+          ? { ...p, name: name.trim(), actions: lines.map((t) => ({ id: uid(), text: t })) }
+          : p
+      );
+    } else {
+      const np: Protocol = {
+        id: uid(),
+        name: name.trim(),
+        actions: lines.map((t) => ({ id: uid(), text: t })),
+      };
+      updated = [np, ...protocols];
+    }
     setProtocols(updated);
     await saveJSON(KEYS.PROTOCOLS, updated);
     setShowCreate(false);
+    setEditingId(null);
     setName('');
     setActionsText('');
   };
 
   const del = (id: string) => {
-    Alert.alert('Supprimer ?', '', [
-      { text: 'Non', style: 'cancel' },
+    Alert.alert('Supprimer ?', 'Supprimer ce protocole ?', [
+      { text: 'Annuler', style: 'cancel' },
       {
-        text: 'Oui', style: 'destructive', onPress: async () => {
+        text: 'Supprimer', style: 'destructive', onPress: async () => {
           const updated = protocols.filter((p) => p.id !== id);
           setProtocols(updated);
           await saveJSON(KEYS.PROTOCOLS, updated);
@@ -67,7 +92,7 @@ export default function ProtocolsScreen() {
           <X color={colors.textMuted} size={24} strokeWidth={1.5} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Protocoles</Text>
-        <TouchableOpacity onPress={() => setShowCreate(true)} testID="protocols-add">
+        <TouchableOpacity onPress={openCreate} testID="protocols-add">
           <Plus color={colors.primary} size={24} strokeWidth={1.5} />
         </TouchableOpacity>
       </View>
@@ -78,9 +103,9 @@ export default function ProtocolsScreen() {
         </Text>
 
         {protocols.map((p) => (
-          <View key={p.id} style={styles.cardWrap}>
+          <View key={p.id} style={styles.card} testID={`protocol-card-${p.id}`}>
             <Pressable
-              style={styles.card}
+              style={styles.cardMain}
               onPress={() => router.push({ pathname: '/protocol-play', params: { id: p.id } })}
               testID={`protocol-${p.id}`}
             >
@@ -93,9 +118,16 @@ export default function ProtocolsScreen() {
               </View>
               <ChevronRight color={colors.textMuted} size={20} strokeWidth={1.5} />
             </Pressable>
-            <TouchableOpacity style={styles.del} onPress={() => del(p.id)}>
-              <Trash2 color={colors.textFaint} size={14} strokeWidth={1.5} />
-            </TouchableOpacity>
+            <View style={styles.cardActions}>
+              <TouchableOpacity style={styles.cardAction} onPress={() => openEdit(p)} testID={`protocol-edit-${p.id}`}>
+                <Edit3 color={colors.textMuted} size={16} strokeWidth={1.5} />
+                <Text style={styles.cardActionText}>Modifier</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.cardAction} onPress={() => del(p.id)} testID={`protocol-delete-${p.id}`}>
+                <Trash2 color={colors.textMuted} size={16} strokeWidth={1.5} />
+                <Text style={styles.cardActionText}>Supprimer</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         ))}
         <View style={{ height: 40 }} />
@@ -103,36 +135,38 @@ export default function ProtocolsScreen() {
 
       <Modal visible={showCreate} transparent animationType="fade" onRequestClose={() => setShowCreate(false)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Nouveau protocole</Text>
-              <TouchableOpacity onPress={() => setShowCreate(false)}>
-                <X color={colors.textMuted} size={22} strokeWidth={1.5} />
+          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }} keyboardShouldPersistTaps="handled">
+            <View style={styles.modalCard}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>{editingId ? 'Modifier le protocole' : 'Nouveau protocole'}</Text>
+                <TouchableOpacity onPress={() => setShowCreate(false)}>
+                  <X color={colors.textMuted} size={22} strokeWidth={1.5} />
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.label}>Nom</Text>
+              <TextInput
+                style={styles.input}
+                value={name}
+                onChangeText={setName}
+                placeholder="ex : En cas de meltdown"
+                placeholderTextColor={colors.textFaint}
+                testID="protocol-name"
+              />
+              <Text style={styles.label}>Actions (une par ligne)</Text>
+              <TextInput
+                style={[styles.input, { minHeight: 160, textAlignVertical: 'top' }]}
+                value={actionsText}
+                onChangeText={setActionsText}
+                multiline
+                placeholder={'Casque antibruit\nObscurité\nRespirer'}
+                placeholderTextColor={colors.textFaint}
+                testID="protocol-actions"
+              />
+              <TouchableOpacity style={styles.saveBtn} onPress={save} testID="protocol-save">
+                <Text style={styles.saveBtnText}>Enregistrer</Text>
               </TouchableOpacity>
             </View>
-            <Text style={styles.label}>Nom</Text>
-            <TextInput
-              style={styles.input}
-              value={name}
-              onChangeText={setName}
-              placeholder="ex : En cas de meltdown"
-              placeholderTextColor={colors.textFaint}
-              testID="protocol-name"
-            />
-            <Text style={styles.label}>Actions (une par ligne)</Text>
-            <TextInput
-              style={[styles.input, { minHeight: 160, textAlignVertical: 'top' }]}
-              value={actionsText}
-              onChangeText={setActionsText}
-              multiline
-              placeholder={'Casque antibruit\nObscurité\nRespirer'}
-              placeholderTextColor={colors.textFaint}
-              testID="protocol-actions"
-            />
-            <TouchableOpacity style={styles.saveBtn} onPress={save} testID="protocol-save">
-              <Text style={styles.saveBtnText}>Enregistrer</Text>
-            </TouchableOpacity>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
     </SafeAreaView>
@@ -151,15 +185,18 @@ const styles = StyleSheet.create({
   headerTitle: { ...typography.h3, color: colors.text },
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xxl },
   intro: { ...typography.body, color: colors.textMuted, lineHeight: 24, marginBottom: spacing.lg },
-  cardWrap: { position: 'relative', marginBottom: spacing.md },
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
+  },
+  cardMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
     padding: spacing.lg,
     minHeight: 80,
   },
@@ -170,8 +207,10 @@ const styles = StyleSheet.create({
   },
   cardTitle: { ...typography.h3, color: colors.text },
   cardSub: { ...typography.caption, color: colors.textMuted, marginTop: 2 },
-  del: { position: 'absolute', top: 12, right: 56, padding: 6 },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.7)', justifyContent: 'flex-end' },
+  cardActions: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border },
+  cardAction: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 14, gap: 6 },
+  cardActionText: { ...typography.bodySmall, color: colors.textMuted },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.7)' },
   modalCard: {
     backgroundColor: colors.bg,
     borderTopLeftRadius: radius.xl,
