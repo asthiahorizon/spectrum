@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
-import { Plus, X, Trash2 } from 'lucide-react-native';
+import { Plus, X, Trash2, Edit3 } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../../src/theme';
 import { KEYS, loadJSON, saveJSON, uid } from '../../src/storage';
 import { JournalEntry } from '../../src/seed';
@@ -35,6 +35,7 @@ export default function JournalScreen() {
   const { isPlus } = usePlan();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [showCreate, setShowCreate] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [emotion, setEmotion] = useState(EMOTIONS[0]);
   const [sensations, setSensations] = useState('');
   const [event, setEvent] = useState('');
@@ -53,6 +54,7 @@ export default function JournalScreen() {
       router.push('/paywall');
       return;
     }
+    setEditingId(null);
     setEmotion(EMOTIONS[0]);
     setSensations('');
     setEvent('');
@@ -61,24 +63,44 @@ export default function JournalScreen() {
     setShowCreate(true);
   };
 
+  const openEdit = (e: JournalEntry) => {
+    setEditingId(e.id);
+    setEmotion(e.emotion);
+    setSensations(e.sensations);
+    setEvent(e.event);
+    setNote(e.note);
+    setTags(e.tags);
+    setShowCreate(true);
+  };
+
   const toggleTag = (key: string) => {
     setTags((prev) => (prev.includes(key) ? prev.filter((t) => t !== key) : [...prev, key]));
   };
 
   const save = async () => {
-    const entry: JournalEntry = {
-      id: uid(),
-      date: new Date().toISOString(),
-      emotion,
-      sensations: sensations.trim(),
-      event: event.trim(),
-      note: note.trim(),
-      tags,
-    };
-    const updated = [entry, ...entries];
+    let updated: JournalEntry[];
+    if (editingId) {
+      updated = entries.map((e) =>
+        e.id === editingId
+          ? { ...e, emotion, sensations: sensations.trim(), event: event.trim(), note: note.trim(), tags }
+          : e
+      );
+    } else {
+      const entry: JournalEntry = {
+        id: uid(),
+        date: new Date().toISOString(),
+        emotion,
+        sensations: sensations.trim(),
+        event: event.trim(),
+        note: note.trim(),
+        tags,
+      };
+      updated = [entry, ...entries];
+    }
     setEntries(updated);
     await saveJSON(KEYS.JOURNAL, updated);
     setShowCreate(false);
+    setEditingId(null);
   };
 
   const deleteEntry = (id: string) => {
@@ -131,7 +153,10 @@ export default function JournalScreen() {
                   })}
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => deleteEntry(e.id)} testID={`journal-delete-${e.id}`}>
+              <TouchableOpacity onPress={() => openEdit(e)} testID={`journal-edit-${e.id}`} style={{ padding: 4 }}>
+                <Edit3 color={colors.textFaint} size={16} strokeWidth={1.5} />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => deleteEntry(e.id)} testID={`journal-delete-${e.id}`} style={{ padding: 4 }}>
                 <Trash2 color={colors.textFaint} size={16} strokeWidth={1.5} />
               </TouchableOpacity>
             </View>
@@ -172,7 +197,7 @@ export default function JournalScreen() {
           <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }} keyboardShouldPersistTaps="handled">
             <View style={styles.modalCard}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Nouvelle entrée</Text>
+                <Text style={styles.modalTitle}>{editingId ? 'Modifier l\'entrée' : 'Nouvelle entrée'}</Text>
                 <TouchableOpacity onPress={() => setShowCreate(false)}>
                   <X color={colors.textMuted} size={22} strokeWidth={1.5} />
                 </TouchableOpacity>
