@@ -15,7 +15,6 @@ import {
   MessageCircleHeart,
   Activity,
   ChevronRight,
-  Wind,
 } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../../src/theme';
 import { KEYS, loadJSON } from '../../src/storage';
@@ -128,13 +127,6 @@ export default function HomeScreen() {
             sub={t('qa_timer_sub')}
             onPress={() => router.push('/timer')}
             testID="home-action-timer"
-          />
-          <QuickAction
-            icon={<Wind color={colors.batterySensory} size={26} strokeWidth={1.5} />}
-            label={t('qa_audio')}
-            sub={t('qa_audio_sub')}
-            onPress={() => router.push('/audio-list')}
-            testID="home-action-audio"
           />
           <QuickAction
             icon={<ShieldAlert color={colors.shutdownAccent} size={26} strokeWidth={1.5} />}

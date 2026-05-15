@@ -19,7 +19,6 @@ export default function Paywall() {
     `Agenda complet (Free : ${FREE_LIMITS.eventsPerDay} événements / jour)`,
     `Expériences illimitées (Free : ${FREE_LIMITS.experiences})`,
     'Profil sensoriel complet + détection de patterns',
-    'Bibliothèque audio complète',
     'Toutes les langues (FR / EN / DE…)',
     'Support prioritaire',
   ];

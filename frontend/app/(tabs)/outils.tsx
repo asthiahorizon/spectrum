@@ -8,7 +8,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
-  ShieldAlert, Wind, MessageCircleHeart, Activity, ChevronRight, Compass, Sparkles, Calendar as CalendarIcon, Settings,
+  ShieldAlert, MessageCircleHeart, Activity, ChevronRight, Compass, Sparkles, Calendar as CalendarIcon, Settings,
 } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../../src/theme';
 import { useT } from '../../src/i18n';
@@ -19,7 +19,6 @@ export default function ToolsScreen() {
 
   const tools = [
     { icon: <Activity color={colors.primary} size={24} strokeWidth={1.5} />, title: t('tools_checkin'), subtitle: t('tools_checkin_sub'), href: '/checkin', testID: 'tools-checkin', color: colors.primary },
-    { icon: <Wind color={colors.batterySensory} size={24} strokeWidth={1.5} />, title: t('tools_audio'), subtitle: t('tools_audio_sub'), href: '/audio-list', testID: 'tools-audio', color: colors.batterySensory },
     { icon: <ShieldAlert color={colors.shutdownAccent} size={24} strokeWidth={1.5} />, title: t('tools_protocol'), subtitle: t('tools_protocol_sub'), href: '/protocols', testID: 'tools-protocols', color: colors.shutdownAccent },
     { icon: <MessageCircleHeart color={colors.batterySocial} size={24} strokeWidth={1.5} />, title: t('tools_silence'), subtitle: t('tools_silence_sub'), href: '/shutdown', testID: 'tools-shutdown', color: colors.batterySocial },
     { icon: <Sparkles color={colors.regulation} size={24} strokeWidth={1.5} />, title: t('tools_exp'), subtitle: t('tools_exp_sub'), href: '/experiences', testID: 'tools-experiences', color: colors.regulation },
