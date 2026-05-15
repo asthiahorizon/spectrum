@@ -15,6 +15,9 @@ import {
   MessageCircleHeart,
   Activity,
   ChevronRight,
+  Sparkles,
+  Calendar as CalendarIcon,
+  Compass,
 } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../../src/theme';
 import { KEYS, loadJSON } from '../../src/storage';
@@ -141,6 +144,27 @@ export default function HomeScreen() {
             sub={t('qa_silence_sub')}
             onPress={() => router.push('/shutdown')}
             testID="home-action-shutdown"
+          />
+          <QuickAction
+            icon={<CalendarIcon color={colors.recuperation} size={26} strokeWidth={1.5} />}
+            label={t('tools_calendar')}
+            sub={t('tools_calendar_sub')}
+            onPress={() => router.push('/calendar')}
+            testID="home-action-calendar"
+          />
+          <QuickAction
+            icon={<Sparkles color={colors.regulation} size={26} strokeWidth={1.5} />}
+            label={t('tools_exp')}
+            sub={t('tools_exp_sub')}
+            onPress={() => router.push('/experiences')}
+            testID="home-action-experiences"
+          />
+          <QuickAction
+            icon={<Compass color={colors.batteryCognitive} size={26} strokeWidth={1.5} />}
+            label={t('tools_profile')}
+            sub={t('tools_profile_sub')}
+            onPress={() => router.push('/profile')}
+            testID="home-action-profile"
           />
         </View>
 

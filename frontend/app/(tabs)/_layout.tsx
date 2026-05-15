@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Home, Timer, ListChecks, BookHeart, Sparkles } from 'lucide-react-native';
+import { Home, Timer, ListChecks, BookHeart, Settings as SettingsIcon } from 'lucide-react-native';
 import { colors } from '../../src/theme';
 import { Platform } from 'react-native';
 import { useT } from '../../src/i18n';
@@ -27,7 +27,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="timer" options={{ title: t('tab_timer'), tabBarIcon: ({ color }) => <Timer color={color} size={22} strokeWidth={1.5} /> }} />
       <Tabs.Screen name="routines" options={{ title: t('tab_routines'), tabBarIcon: ({ color }) => <ListChecks color={color} size={22} strokeWidth={1.5} /> }} />
       <Tabs.Screen name="journal" options={{ title: t('tab_journal'), tabBarIcon: ({ color }) => <BookHeart color={color} size={22} strokeWidth={1.5} /> }} />
-      <Tabs.Screen name="outils" options={{ title: t('tab_tools'), tabBarIcon: ({ color }) => <Sparkles color={color} size={22} strokeWidth={1.5} /> }} />
+      <Tabs.Screen name="reglages" options={{ title: t('settings_title'), tabBarIcon: ({ color }) => <SettingsIcon color={color} size={22} strokeWidth={1.5} /> }} />
     </Tabs>
   );
 }

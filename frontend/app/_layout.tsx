@@ -40,7 +40,6 @@ export default function RootLayout() {
         <Stack.Screen name="protocol-play" />
         <Stack.Screen name="experiences" />
         <Stack.Screen name="calendar" />
-        <Stack.Screen name="settings" />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
       </Stack>
     </>

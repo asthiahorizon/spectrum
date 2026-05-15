@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { X, Check, Sparkles, ChevronRight } from 'lucide-react-native';
-import { colors, radius, spacing, typography } from '../src/theme';
-import { Lang, getLang, setLang, useT } from '../src/i18n';
-import { usePlan, PRICE_LABEL } from '../src/plan';
+import { Check, Sparkles, ChevronRight } from 'lucide-react-native';
+import { colors, radius, spacing, typography } from '../../src/theme';
+import { Lang, getLang, setLang, useT } from '../../src/i18n';
+import { usePlan, PRICE_LABEL } from '../../src/plan';
 
 const LANGS: { code: Lang; flag: string; key: 'settings_lang_fr' | 'settings_lang_en' | 'settings_lang_de' }[] = [
   { code: 'fr', flag: '🇫🇷', key: 'settings_lang_fr' },
@@ -13,7 +13,7 @@ const LANGS: { code: Lang; flag: string; key: 'settings_lang_fr' | 'settings_lan
   { code: 'de', flag: '🇩🇪', key: 'settings_lang_de' },
 ];
 
-export default function Settings() {
+export default function ReglagesScreen() {
   const router = useRouter();
   const t = useT();
   const [lang, setL] = useState<Lang>(getLang());
@@ -28,21 +28,15 @@ export default function Settings() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} testID="settings-close">
-          <X color={colors.textMuted} size={24} strokeWidth={1.5} />
-        </TouchableOpacity>
-        <Text style={styles.title}>{t('settings_title')}</Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+        <Text style={styles.h1}>{t('settings_title')}</Text>
 
-      <ScrollView contentContainerStyle={styles.container}>
         {/* Subscription card */}
         <Text style={styles.label}>{t('sub_title')}</Text>
         <Pressable
           onPress={() => router.push('/paywall')}
           style={[styles.subCard, isPlus && styles.subCardPlus]}
-          testID="settings-subscription"
+          testID="reglages-subscription"
         >
           <View style={[styles.subIcon, isPlus && { backgroundColor: colors.primary }]}>
             <Sparkles color={isPlus ? '#1E1B4B' : colors.primary} size={20} strokeWidth={1.5} />
@@ -65,7 +59,7 @@ export default function Settings() {
                 key={l.code}
                 onPress={() => choose(l.code)}
                 style={[styles.row, active && styles.rowActive]}
-                testID={`settings-lang-${l.code}`}
+                testID={`reglages-lang-${l.code}`}
               >
                 <Text style={styles.flag}>{l.flag}</Text>
                 <Text style={[styles.rowText, active && { color: colors.primary }]}>{t(l.key)}</Text>
@@ -83,12 +77,8 @@ export default function Settings() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
-  },
-  title: { ...typography.h3, color: colors.text },
   container: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xxl },
+  h1: { ...typography.h1, color: colors.text, marginBottom: spacing.md },
   label: {
     ...typography.caption, color: colors.textMuted,
     textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: spacing.md, marginTop: spacing.lg,
